@@ -8,6 +8,7 @@ import {
 } from '../src/workspace-settings.js';
 import { LiveFeed, buildLiveFeedStreamPlans } from '../src/live-feed.js';
 import { symbolMark, activateSymbolMarks } from '../src/symbol-mark.js';
+import { tradingViewInstrument } from '../src/tradingview-symbols.js';
 
 test('workspace-settings includes and validates secondarySymbol cleanly', () => {
   assert.ok(WORKSPACE_SETTING_FIELDS.includes('secondarySymbol'));
@@ -128,4 +129,12 @@ test('symbolMark provides crisp bordered monograms and activateSymbolMarks drops
   assert.equal(img.removed, false);
   listeners.load();
   assert.equal(img.removed, true);
+});
+
+test('tradingViewInstrument safely handles null/undefined metadata without throwing', () => {
+  const gold = tradingViewInstrument('TV:TVC:GOLD', null);
+  assert.equal(gold.symbol, 'TV:TVC:GOLD');
+  assert.equal(gold.ticker, 'GOLD');
+  assert.equal(gold.exchange, 'TVC');
+  assert.equal(tradingViewInstrument('TV:COINBASE:BTCUSD', undefined).market, 'crypto');
 });

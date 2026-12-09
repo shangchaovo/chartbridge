@@ -213,7 +213,8 @@ function activeSecondarySymbol() {
   return state.secondarySymbol && enabledSymbol(state.secondarySymbol) ? state.secondarySymbol : state.symbol;
 }
 function instrumentFor(symbol, meta) {
-  return catalog.find(item => item.symbol === symbol) || cryptoVenueInstrument(symbol) || tradingViewInstrument(symbol, meta) || (symbol.startsWith('LONGPORT:') && resolveChart(symbol, catalog)) || { symbol, name: symbol, market: state.imports[symbol] ? 'local' : 'us', exchange: meta?.exchange || '' };
+  const safeMeta = meta && typeof meta === 'object' ? meta : undefined;
+  return catalog.find(item => item.symbol === symbol) || cryptoVenueInstrument(symbol) || tradingViewInstrument(symbol, safeMeta) || (symbol.startsWith('LONGPORT:') && resolveChart(symbol, catalog)) || { symbol, name: symbol, market: state.imports[symbol] ? 'local' : 'us', exchange: safeMeta?.exchange || '' };
 }
 function currentInstrument() { return instrumentFor(state.symbol, payload?.meta); }
 function setActiveChartPane(pane) {
@@ -898,7 +899,7 @@ function renderSecondaryHeader(){
   if(!state.dual)return;
   const secSym=activeSecondarySymbol();
   const linked=!state.secondarySymbol;
-  const secMeta=secondaryPayload?.symbol===secSym?secondaryPayload.meta:null;
+  const secMeta=secondaryPayload?.symbol===secSym?secondaryPayload.meta:undefined;
   const item=instrumentFor(secSym,secMeta);
   const bars=secondaryPayload?.symbol===secSym?(secondaryChart?.getDataList?.()||secondaryPayload?.candles||[]):[];
   const last=bars.at(-1);
