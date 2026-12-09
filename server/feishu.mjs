@@ -50,8 +50,10 @@ export async function sendFeishuText(target, text, fetchImpl = fetch) {
   } catch {
     return { sent: false, reason: 'upstream_unreachable' };
   }
-  const payload = await response.json().catch(() => ({}));
-  const code = Number(payload?.code ?? payload?.StatusCode ?? 0);
+  const payload = await response.json().catch(() => null);
+  const receipt = payload?.code ?? payload?.StatusCode;
+  if (receipt !== 0 && receipt !== '0') return {sent:false,reason:'upstream_rejected',status:response.status};
+  const code = Number(receipt);
   if (!response.ok || code !== 0) return { sent: false, reason: 'upstream_rejected', status: response.status };
   return { sent: true };
 }

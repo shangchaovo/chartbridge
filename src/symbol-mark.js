@@ -1,4 +1,5 @@
 import {SYMBOL_LOGOS,SYMBOL_IDENTITIES} from './symbol-logo-catalog.js';
+import {cryptoVenueInstrument} from './crypto-venues.js';
 const cryptoGlyph = {
   BTC: '₿', ETH: 'Ξ', SOL: '◎', DOGE: 'Ð', XRP: '✕', BNB: '◆', ADA: '◈',
 };
@@ -11,23 +12,29 @@ const localLogos = {
   SPY: 'spy.png', QQQ: 'qqq.png',
   '0700.HK': '0700.hk.png', '9988.HK': '9988.hk.png', '3690.HK': '3690.hk.png',
   '1810.HK': '1810.hk.png', '9618.HK': '9618.hk.png', '0005.HK': '0005.hk.png',
-  '600519.SS': '600519.ss.png', '000001.SZ': '000001.sz.png', '300750.SZ': '300750.sz.png',
-  '601318.SS': '601318.ss.png', '600036.SS': '600036.ss.png',
   'EURUSD=X': 'eurusd.png', 'GBPUSD=X': 'gbpusd.png', 'JPY=X': 'usdjpy.png',
   'AUDUSD=X': 'audusd.png', 'CNY=X': 'usdcny.png', 'CHF=X': 'usdchf.png',
   '^GSPC': 'gspc.png', '^IXIC': 'ixic.png', '^DJI': 'dji.png', '^HSI': 'hsi.png',
-  '000001.SS': 'ssec.png', '399001.SZ': 'szse.png',
 };
 
+function symbolKey(symbol) {
+  return String(symbol||'').trim().toUpperCase().replace(/^CSV:/,'').split('|')[0];
+}
+
 function tickerBody(symbol) {
-  let body=String(symbol||'').trim().toUpperCase().replace(/^CSV:/,'').split('|')[0];
+  const key=symbolKey(symbol);
+  let body=key.replace(/^TV:/,'');
+  if(key!==body){
+    body=body.replace(/^BINANCE:([A-Z0-9]+)\.P$/,'BINANCE:$1');
+    body=body.replace(/^(?:FX|FX_IDC|OANDA|FOREXCOM):([A-Z]{6})$/,'$1=X');
+  }
   if(/^\d{1,5}\.HK$/.test(body))body=`${Number(body.split('.')[0]).toString().padStart(4,'0')}.HK`;
-  body=body.replace(/^(?:SH|SSE|SHSE):?(\d{6})$/,'$1.SS').replace(/^(?:SZ|SZSE):?(\d{6})$/,'$1.SZ');
   if(!SYMBOL_IDENTITIES[body])body=body.replace(/^(NASDAQ|NYSE|AMEX|ARCA):/,'');
   return body;
 }
 
 function cryptoBase(body){
+  const venue=cryptoVenueInstrument(body);if(venue)return venue.baseAsset;
   const identity=SYMBOL_IDENTITIES[body];
   if(['us-binance','binance-perp'].includes(identity?.market)||identity?.type==='stock-token')return '';
   if(identity?.market==='crypto'&&identity.baseAsset)return identity.baseAsset;
@@ -47,6 +54,16 @@ export function symbolLetters(symbol) {
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const currencyColors={USD:'#4275b9',EUR:'#3558ad',GBP:'#9b4266',JPY:'#d65266',AUD:'#c89332',NZD:'#48678b',CNY:'#c64b46',CNH:'#c64b46',CHF:'#d35252',CAD:'#bb4f56',SGD:'#b84e62'};
 const currencyGlyph={USD:'$',EUR:'€',GBP:'£',JPY:'¥',AUD:'A',NZD:'N',CNY:'¥',CNH:'¥',CHF:'+',CAD:'C',SGD:'S'};
+const currencyFlags={USD:'US',CNY:'CN',CNH:'CN',JPY:'JP',EUR:'EU',GBP:'GB',AUD:'AU',NZD:'NZ',CHF:'CH',CAD:'CA',SGD:'SG'};
+const logoPath=file=>file?`/src/assets/logos/${file}`:'';
+
+function tradingViewCurrencyLogos(symbol){
+  const pair=symbolKey(symbol).match(/^TV:(?:FX|FX_IDC|OANDA|FOREXCOM):([A-Z]{3})([A-Z]{3})$/);
+  if(!pair)return null;
+  const files=pair.slice(1).map(code=>SYMBOL_LOGOS[`TV:COUNTRY:${currencyFlags[code]}`]);
+  return files.every(Boolean)?files.map(logoPath):null;
+}
+
 function forexMark(body){
   const raw=body.slice(0,-2),pair=raw.length===3?['USD',raw]:[raw.slice(0,3),raw.slice(3)];
   return `<svg class="symbol-mark currency-pair" viewBox="0 0 20 20" aria-hidden="true">${pair.map((code,i)=>`<circle cx="${i?12.7:7}" cy="${i?12.7:7}" r="6.1" fill="${currencyColors[code]||'#52717c'}" stroke="var(--surface,#10151e)" stroke-width="1"/><text x="${i?12.7:7}" y="${i?13:7.3}" text-anchor="middle" dominant-baseline="middle" fill="#fff" stroke="none" font-size="8" font-family="sans-serif">${esc(currencyGlyph[code]||code[0])}</text>`).join('')}</svg>`;
@@ -75,20 +92,24 @@ function letterMark(symbol){
 }
 
 function logoSrc(symbol) {
+  const key=symbolKey(symbol);
+  if(key.startsWith('TV:')&&SYMBOL_LOGOS[key])return logoPath(SYMBOL_LOGOS[key]);
   const body = tickerBody(symbol).toUpperCase();
   if(/^[A-Z]{3}(?:[A-Z]{3})?=X$/.test(body))return '';
   const base=cryptoBase(body);
   const local=(base&&localLogos[`${base}USDT`])||SYMBOL_LOGOS[body]||(base&&SYMBOL_LOGOS[`${base}USDT`])||localLogos[body]||'';
-  return local ? `/src/assets/logos/${local}` : '';
+  return logoPath(local);
 }
 
 /** image = a checked-in local file; monogram = the generated mark used for every other product. */
 export function iconKind(symbol) {
-  return logoSrc(symbol) ? 'image' : 'monogram';
+  return logoSrc(symbol)||tradingViewCurrencyLogos(symbol) ? 'image' : 'monogram';
 }
 
 export function symbolMark(symbol) {
   const letter = letterMark(symbol);
+  const pair=tradingViewCurrencyLogos(symbol);
+  if(pair)return `<span class="symbol-logo">${letter}<span class="currency-logo-pair"><img class="currency-base-logo" src="${pair[0]}" alt="" width="14" height="14" draggable="false" decoding="async"><img class="currency-quote-logo" src="${pair[1]}" alt="" width="14" height="14" draggable="false" decoding="async"></span></span>`;
   const src = logoSrc(symbol);
   if (!src) return letter;
   return `<span class="symbol-logo">${letter}<img src="${src}" alt="" width="20" height="20" draggable="false" decoding="async"></span>`;

@@ -16,12 +16,17 @@
     "prestart": "node scripts/build.mjs",
     "start": "node server/index.mjs",
     "test": "node --test tests/*.test.mjs",
+    "ci": "node scripts/ci.mjs",
+    "ci:e2e": "node scripts/ci-e2e.mjs",
     "start:lan": "node scripts/start.mjs --lan"
   },
   "dependencies": {
+    "@mathieuc/tradingview": "4.1.0",
     "@modelcontextprotocol/node": "2.1.1",
     "@modelcontextprotocol/server": "2.3.1",
+    "chrome-remote-interface": "0.34.0",
     "klinecharts": "9.8.12",
+    "nodemailer": "10.3.1",
     "pinets": "0.11.1",
     "ws": "8.22.0",
     "zod": "4.6.7"

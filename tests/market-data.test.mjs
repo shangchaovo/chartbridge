@@ -1,6 +1,6 @@
 import test, { afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchCandles, fetchYahoo, searchSymbols, SYMBOL_CATALOG, MarketDataError, MAX_CANDLE_LIMIT } from '../server/market-data.mjs';
+import { fetchCandles, fetchHistoryPage, fetchYahoo, searchSymbols, SYMBOL_CATALOG, MarketDataError, MAX_CANDLE_LIMIT } from '../server/market-data.mjs';
 import { collectPagedCandles } from '../server/candle-pages.mjs';
 
 afterEach(() => mock.restoreAll());
@@ -8,9 +8,9 @@ const jsonResponse = data => new Response(JSON.stringify(data), { status: 200, h
 
 test('Yahoo omits null OHLC, deduplicates timestamps, sorts bars and preserves real quote time', async () => {
   mock.method(globalThis, 'fetch', async url => {
-    assert.match(url, /chart\/600519\.SS/);
+    assert.match(url, /chart\/AAPL/);
     return jsonResponse({ chart: { error: null, result: [{
-      meta: { symbol: '600519.SS', currency: 'CNY', exchangeName: 'SHH', regularMarketPrice: 12,
+      meta: { symbol: 'AAPL', currency: 'USD', exchangeName: 'NMS', regularMarketPrice: 12,
         currentTradingPeriod:{regular:{start:1_792_000_000,end:1_792_020_000}},
         regularMarketTime: 1_792_000_123, regularMarketChangePercent: 2, chartPreviousClose: 8 },
       timestamp: [1_792_000_120, 1_792_000_000, 1_792_000_060, 1_792_000_120],
@@ -18,12 +18,12 @@ test('Yahoo omits null OHLC, deduplicates timestamps, sorts bars and preserves r
         close: [11, 10, 11, 12], volume: [1, 2, 3, 4] }] },
     }] } });
   });
-  const result = await fetchYahoo('600519.SS','1d',10);
+  const result = await fetchYahoo('AAPL','1d',10);
   assert.deepEqual(result.candles, [
     { timestamp: 1_792_000_000_000, open: 9, high: 11, low: 8, close: 10, volume: 2 },
     { timestamp: 1_792_000_120_000, open: 11, high: 13, low: 10, close: 12, volume: 4 },
   ]);
-  assert.equal(result.meta.delayMinutes, 30);
+  assert.equal(result.meta.delayMinutes, 0);
   assert.deepEqual(result.meta.currentSession,{start:1_792_000_000_000,end:1_792_020_000_000});
   assert.equal(result.quote.timestamp, 1_792_000_123_000);
   assert.equal(result.quote.changePercent, 2);
@@ -66,12 +66,83 @@ test('Unavailable quote endpoint does not replace candle data or invent a change
   assert.match(result.meta.warnings.join(' '), /报价端点不可用/);
 });
 
-test('No implicit fake bars or fallback are returned on upstream failure', async () => {
-  let calls = 0;
-  mock.method(globalThis, 'fetch', async () => { calls++; throw new TypeError('network unavailable'); });
+test('Yahoo tries its two hosts once and reports an outage when both fail', async () => {
+  const hosts = [];
+  mock.method(globalThis, 'fetch', async url => { hosts.push(new URL(url).hostname); throw new TypeError('network unavailable'); });
   await assert.rejects(fetchCandles({ symbol: 'AAPL' }), error =>
     error instanceof MarketDataError && error.code === 'UPSTREAM_UNAVAILABLE' && error.status === 502);
-  assert.equal(calls, 1);
+  assert.deepEqual(hosts, ['query1.finance.yahoo.com', 'query2.finance.yahoo.com']);
+});
+
+function yahooSample(times) {
+  return {chart:{result:[{meta:{symbol:'GOOGL',regularMarketPrice:10,regularMarketTime:times.at(-1)},
+    timestamp:times,indicators:{quote:[{open:times.map(()=>9),high:times.map(()=>11),low:times.map(()=>8),
+      close:times.map(()=>10),volume:times.map(()=>20)}]}}]}};
+}
+
+test('a missing Yahoo quote uses the price and time from the same candle',async()=>{
+  const now=Math.floor(Date.now()/1000),times=[now-900,now-600],sample=yahooSample(times);
+  Object.assign(sample.chart.result[0].meta,{regularMarketPrice:null,regularMarketTime:now,regularMarketChange:1.2,previousClose:8});
+  mock.method(globalThis,'fetch',async()=>jsonResponse(sample));
+  const result=await fetchYahoo('GOOGL','5m',2);
+  assert.deepEqual(result.quote,{price:10,timestamp:times.at(-1)*1000,previousClose:null,change:null,changePercent:null,volume:null});
+});
+
+test('Yahoo clamps scrolling and disk backfills to the remaining intraday retention window', async () => {
+  const now=Date.UTC(2026,9,31,16),day=86400000;
+  mock.method(Date,'now',()=>now);
+  const urls=[];
+  mock.method(globalThis,'fetch',async url=>{
+    const params=new URL(url).searchParams;
+    const start=Number(params.get('period1')),end=Number(params.get('period2'));
+    urls.push({start,end});
+    return jsonResponse(yahooSample([start+3600,start+7200]));
+  });
+  for(const [interval,days] of [['1m',30],['5m',60],['15m',60],['30m',60],['1h',730]]) {
+    const floor=now-days*day, before=floor+2*day;
+    const page=await fetchCandles({symbol:'GOOGL',interval,before,limit:800});
+    const {start,end}=urls.at(-1);
+    assert.ok(start*1000>floor && start*1000<floor+10*60000);
+    assert.equal(end*1000,before);
+    assert.equal(page.meta.exhausted,true);
+    assert.equal(page.candles.length,2);
+    const disk=await fetchHistoryPage({symbol:'GOOGL',interval,before});
+    assert.deepEqual(disk.candles,page.candles);
+    const count=urls.length;
+    await assert.rejects(fetchCandles({symbol:'GOOGL',interval,before:floor,limit:10}),{code:'NO_DATA'});
+    assert.equal(urls.length,count);
+  }
+});
+
+test('Yahoo fails over only on transient errors and identifies the host that served the bars', async () => {
+  const urls=[];
+  let status=503;
+  const now=Math.floor(Date.now()/1000);
+  const sample=yahooSample([now-600,now-300]);
+  mock.method(globalThis,'fetch',async value=>{
+    const url=new URL(value);urls.push(url);
+    return url.hostname.startsWith('query1')?new Response(null,{status}):jsonResponse(sample);
+  });
+  const page=await fetchYahoo('GOOGL','5m',2);
+  assert.equal(page.candles.length,2);
+  assert.equal(urls[0].pathname+urls[0].search,urls[1].pathname+urls[1].search);
+  assert.equal(new URL(page.meta.sourceUrl).hostname,'query2.finance.yahoo.com');
+  assert.match(page.meta.warnings.join(' '),/备用端点/);
+  for(status of [404,422,429]) {
+    urls.length=0;
+    await assert.rejects(fetchYahoo('GOOGL','5m',2),error=>error.code==='UPSTREAM_HTTP_ERROR'&&error.details.upstreamStatus===status);
+    assert.equal(urls.length,1);
+  }
+});
+
+test('a transient failure after a valid history page leaves the older cursor retryable',async()=>{
+  const now=Math.floor(Date.now()/1000);
+  let calls=0;
+  mock.method(globalThis,'fetch',async()=>++calls===1?jsonResponse(yahooSample([now-900,now-600])):new Response(null,{status:503}));
+  const page=await fetchYahoo('GOOGL','5m',3);
+  assert.equal(page.candles.length,2);
+  assert.equal(page.meta.exhausted,false);
+  assert.equal(page.meta.historyIncomplete,true);
 });
 
 test('Unsupported periods and invalid inputs are rejected before network access', async () => {
@@ -83,9 +154,9 @@ test('Unsupported periods and invalid inputs are rejected before network access'
   assert.equal(stub.mock.callCount(), 0);
 });
 
-test('AAPL 4h is aggregated from public Yahoo 1h bars on UTC boundaries', async () => {
+test('AAPL 4h follows the regular New York session', async () => {
   const bucket = 4 * 60 * 60 * 1000;
-  const aligned = Math.floor(1_700_000_000_000 / bucket) * bucket;
+  const aligned = Date.UTC(2026,9,30,13,30);
   const hours = [0, 1, 2, 3, 4].map(index => aligned / 1000 + index * 3600);
   mock.method(globalThis, 'fetch', async url => {
     assert.match(url, /interval=1h/);
@@ -99,17 +170,20 @@ test('AAPL 4h is aggregated from public Yahoo 1h bars on UTC boundaries', async 
   const result = await fetchCandles({ symbol: 'AAPL', interval: '4h', limit: 10 });
   assert.equal(result.interval, '4h');
   assert.equal(result.candles.length, 2);
-  assert.deepEqual(result.candles[0], { timestamp: aligned, open: 10, high: 23, low: 5, close: 18, volume: 4 });
+  assert.deepEqual(result.candles[0], { timestamp: aligned, open: 10, high: 23, low: 5, close: 18, volume: 4,closeTime:aligned+bucket-1,closed:true });
   assert.equal(result.candles[1].timestamp, aligned + bucket);
   assert.equal(result.candles[1].open, 14);
   assert.equal(result.candles[1].volume, 1);
   assert.equal(result.meta.aggregation.sourceProvider, 'yahoo');
   assert.equal(result.meta.aggregation.sourceInterval, '1h');
-  assert.equal(result.meta.aggregation.timezone, 'UTC');
-  assert.equal(result.meta.aggregation.alignment, 'unix-epoch-floor');
+  assert.equal(result.meta.aggregation.timezone, 'America/New_York');
+  assert.equal(result.meta.aggregation.alignment, 'us-regular-session-v1');
   assert.equal(result.meta.aggregation.partialBuckets, 1);
   assert.match(result.meta.warnings.join(' '), /Yahoo Finance 公开 1 小时/);
-  assert.match(result.meta.warnings.join(' '), /Unix UTC/);
+  assert.match(result.meta.warnings.join(' '), /09:30/);
+  const history=await fetchHistoryPage({symbol:'AAPL',interval:'4h'});
+  assert.deepEqual(history.candles,result.candles);
+  assert.equal(history.meta.aggregation.sourceInterval,'1h');
 });
 
 test('All-invalid upstream candles result in NO_DATA', async () => {
@@ -152,8 +226,8 @@ test('Search merges verified metadata, deduplicates catalog and discloses offlin
 
 test('Chinese search explains catalog coverage and avoids an unsupported remote query', async () => {
   const stub = mock.method(globalThis, 'fetch', () => { throw new Error('must not fetch'); });
-  const result = await searchSymbols('茅台');
-  assert.deepEqual(result.results.map(item => item.symbol), ['600519.SS']);
+  const result = await searchSymbols('腾讯');
+  assert.ok(result.results.some(item => item.symbol === '0700.HK'), 'chinese name matches local catalog');
   assert.match(result.meta.warnings.join(' '), /中文名称检索使用本地目录/);
   assert.equal(stub.mock.callCount(), 0);
 });
@@ -172,7 +246,7 @@ test('explicit Binance stock perpetual codes retain their venue instead of becom
 
 test('Expanded directory exposes Chinese names, ETF types and every market without network access', async () => {
   const stub = mock.method(globalThis, 'fetch', () => { throw new Error('must not fetch'); });
-  for (const [query, symbol] of [['长江电力','600900.SS'],['比亚迪','002594.SZ'],['半导体','SMH'],['天然气','NG=F'],['日经','^N225'],['派拓','PANW']]) {
+  for (const [query, symbol] of [['半导体','SMH'],['天然气','NG=F'],['日经','^N225'],['派拓','PANW'],['创科实业','0669.HK']]) {
     assert.ok((await searchSymbols(query)).results.some(item => item.symbol === symbol), query);
   }
   assert.ok(SYMBOL_CATALOG.filter(item => item.type === 'etf').length >= 30);
@@ -182,7 +256,7 @@ test('Expanded directory exposes Chinese names, ETF types and every market witho
 
 test('Numeric and exchange-prefixed codes find canonical symbols even when remote search is offline', async () => {
   mock.method(globalThis, 'fetch', async () => { throw new TypeError('offline'); });
-  for (const [query, symbol] of [['600900','600900.SS'],['SZSE:002594','002594.SZ'],['sh600900','600900.SS'],['700','0700.HK'],['09988.HK','9988.HK'],['NASDAQ:PANW','PANW']]) {
+  for (const [query, symbol] of [['700','0700.HK'],['09988.HK','9988.HK'],['NASDAQ:PANW','PANW']]) {
     const result = await searchSymbols(query);
     assert.equal(result.results[0].symbol, symbol, query);
     assert.equal(result.results[0].direct, undefined, 'known metadata stays verified');

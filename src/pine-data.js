@@ -7,8 +7,6 @@ export function canonicalSymbol(input,current=''){
   const [prefix,ticker,...extra]=value.split(':');if(extra.length)error('DATA_UNAVAILABLE','不支持该交易所代码格式。');
   if(prefix==='BINANCE'&&/^[A-Z0-9]+(?:USDT|USDC|FDUSD)$/.test(ticker))return ticker;
   if(prefix==='SINA'&&/^[A-Z]{1,3}\d{1,4}$/.test(ticker))return value;
-  if(['SSE','SHSE'].includes(prefix)&&/^\d{6}$/.test(ticker))return `${ticker}.SS`;
-  if(prefix==='SZSE'&&/^\d{6}$/.test(ticker))return `${ticker}.SZ`;
   if(prefix==='HKEX'&&/^\d{4,5}$/.test(ticker))return `${String(Number(ticker)).padStart(4,'0')}.HK`;
   if(prefix==='NASDAQ'&&['AAPL','NVDA','MSFT','TSLA','AMZN','GOOGL','META','AMD','QQQ'].includes(ticker))return ticker;
   if(['AMEX','NYSEARCA'].includes(prefix)&&ticker==='SPY')return ticker;

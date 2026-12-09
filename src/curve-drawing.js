@@ -1,3 +1,5 @@
+import { pointsSpan, collapsedDotFigure } from './drawing-labels.js';
+
 // Anchors 1 and 2 are the ends. Curve bends toward anchor 3, double curve uses
 // anchors 3 and 4 as Bezier controls, and an arc passes through anchor 3.
 export const CURVE_POINTS = Object.freeze({localArc: 3, localCurve: 3, localDoubleCurve: 4});
@@ -63,6 +65,10 @@ export function curveFigures({coordinates, overlay}) {
   try { fill = curveSettings(overlay.extendData, overlay.name).fill; } catch { fill = false; }
   if (fill && curve.length > 2) figures.push({type: 'polygon', key: 'curve-fill', attrs: {coordinates: curve}, styles: {style: 'fill', color: fillOf(color)}, ignoreEvent: true});
   figures.push({type: 'line', key: 'curve-stroke', attrs: {coordinates: curve}, styles: {color, size, style}});
+  const span = pointsSpan(curve);
+  if (span && span.width < 2 && span.height < 2) {
+    figures.push(collapsedDotFigure(span.cx, span.cy, color, size, {key: 'curve-marker', ignoreEvent: false}));
+  }
   if (overlay.name !== 'localArc' && overlay.isDrawing?.() && rest.length) {
     const guides = overlay.name === 'localDoubleCurve' ? [[start, rest[0]], ...(rest[1] ? [[end, rest[1]]] : [])] : [[start, rest[0]], [rest[0], end]];
     for (const guide of guides) figures.push({type: 'line', attrs: {coordinates: guide}, styles: {color, size: 1, style: 'dashed'}, ignoreEvent: true});

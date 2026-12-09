@@ -5,7 +5,7 @@ export function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-export async function collectPagedCandles({ limit, pageSize, before, fetchPage, pause = null } = {}) {
+export async function collectPagedCandles({ limit, pageSize, before, fetchPage, pause = null, stopOnShortPage = true } = {}) {
   if (!Number.isInteger(limit) || limit < 1 || limit > 5000) throw new TypeError('K 线分页数量无效。');
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 1500) throw new TypeError('K 线单页数量无效。');
   const byTime = new Map();
@@ -29,7 +29,7 @@ export async function collectPagedCandles({ limit, pageSize, before, fetchPage, 
       if (Number.isFinite(before) && timestamp >= before) continue;
       if (!byTime.has(timestamp)) { byTime.set(timestamp, { ...row, timestamp }); added += 1; }
     }
-    if (batch.length < pageSize || !Number.isFinite(oldest) || added === 0) { exhausted = true; break; }
+    if ((stopOnShortPage && batch.length < pageSize) || !Number.isFinite(oldest) || added === 0) { exhausted = true; break; }
     const next = oldest - 1;
     if (endTime !== null && next >= endTime) { exhausted = true; break; }
     endTime = next;

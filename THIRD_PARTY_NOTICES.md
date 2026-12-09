@@ -14,3 +14,14 @@
 - **TqSDK 3.10.2（可选）** — 如需国内期货账户桥，安装到未跟踪的 `.venv-tqsdk/`，版本与依赖见 `requirements-tqsdk.txt`；上游：https://github.com/shinnytech/tqsdk-python 。包内许可证原样保留于 `licenses/TqSDK-*.txt`，账户数据权限由上游账户授权决定。
 
 第三方各自保留版权与许可证。行情为 Yahoo Finance、Binance 与新浪的外部数据，软件开源许可不授予行情再分发权。源代码可在本机项目目录直接查看；未将本终端公开部署。
+
+
+## 2026-11-04 外部接入与研究工作台
+
+- **tradesdontlie/tradingview-mcp** — MIT，Copyright (c) 2026 tradesdontlie。固定版本 `c05b8f5755ed8e64ea242de88ddbf46aa24d56a4`，来源 https://github.com/tradesdontlie/tradingview-mcp 。适配源码位于 `vendor/tradingview-desktop/`，原许可证见同目录 `LICENSE` 和 `licenses/TradingView-Desktop-MIT.txt`；本地改动记录见同目录 `CHARTBRIDGE.md`。它连接用户已安装的 Desktop，不包含 TradingView 专有图表引擎。
+- **@mathieuc/tradingview 4.1.0** — package.json 声明 ISC，作者 Mathieu Colmon，来源 https://github.com/Mathieu2301/TradingView-API 。通过 npm 固定版本安装，未改写其发行包。该版本 npm 包和本次查阅的仓库提交没有独立 LICENSE 文件；作者及许可声明原样记录在 `licenses/TradingView-API-package-notice.json`。
+- **chrome-remote-interface 0.34.0** — MIT，来源 https://github.com/cyrus-and/chrome-remote-interface ，原许可证见 `licenses/chrome-remote-interface-MIT.txt`。
+- **Nodemailer 10.3.1** — package.json 声明 MIT-0，来源 https://github.com/nodemailer/nodemailer ，包内许可证原样保留于 `licenses/Nodemailer-LICENSE.txt`。
+- **atilaahmettaner/tradingview-mcp** 和 **fabston/TradingView-Webhook-Bot** 用于参考功能与协议机制。策略模拟器、行情研究服务、通知队列与五种渠道适配器为本项目实现，未直接复制其 Python 源码。各自来源及固定提交见 `docs/four-projects-implementation-2026-11-04.md`。
+
+测试中的 `notification-smtp-test.key/.crt` 是专用于 localhost 的公开测试夹具，不是用户凭据，也不用于应用服务。

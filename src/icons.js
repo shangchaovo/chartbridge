@@ -1,4 +1,8 @@
 const paths = {
+  bookmark: '<path d="M5 3h14v18l-7-4-7 4z"/>',
+  alarm: '<circle cx="12" cy="13" r="7"/><path d="M12 9v4l3 2M4 3 2 5M20 3l2 2M6 19l-2 3M18 19l2 3"/>',
+  layers: '<path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/>',
+  list: '<path d="M9 5h12M9 10h8M9 15h4M4 3v17m-3-3 3 3 3-3"/>',
   star: '<path d="m12 3 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.6l6.2-.9z"/>',
   brush: '<path d="m14 4 6 6-10 10H4v-6zM11 7l6 6M4 20l3-3"/>',
   highlighter: '<path d="m14 3 7 7-9 9-7-7zM6 13l-3 5 3 3 5-3M3 22h13"/>',
@@ -29,6 +33,7 @@ const paths = {
   pause: '<path d="M8 5v14M16 5v14"/>',
   play: '<path d="m7 4 14 8-14 8z"/>',
   layout: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',
+  watchlist: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M13 4v16M16 8h2M16 12h2M16 16h2"/>',
   panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 14h18"/>',
   collapse: '<path d="m6 9 6 6 6-6"/>',
   collapseRight: '<path d="m9 6 6 6-6 6"/>',

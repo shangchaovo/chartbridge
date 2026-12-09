@@ -1,4 +1,5 @@
 // Public web feeds also used by AKShare. Parse data as data; never execute JSONP.
+import { marketFetch } from './market-routing.mjs';
 export const FUTURES_CATALOG = [
   ['RB0','螺纹钢连续','SHFE'],['AU0','黄金连续','SHFE'],['AG0','白银连续','SHFE'],
   ['CU0','沪铜连续','SHFE'],['AL0','沪铝连续','SHFE'],['SC0','原油连续','INE'],
@@ -10,8 +11,6 @@ export const FUTURES_CATALOG = [
 export const isDomesticFuture = symbol => /^SINA:[A-Z]{1,3}\d{1,4}$/.test(symbol);
 export function sinaCode(symbol) {
   if(isDomesticFuture(symbol))return `nf_${symbol.slice(5)}`;
-  if(/^\d{6}\.SS$/.test(symbol))return `sh${symbol.slice(0,6)}`;
-  if(/^\d{6}\.SZ$/.test(symbol))return `sz${symbol.slice(0,6)}`;
   if(/^\d{4,5}\.HK$/.test(symbol))return `rt_hk${symbol.split('.')[0].padStart(5,'0')}`;
   if(/^[A-Z]{1,6}$/.test(symbol))return `gb_${symbol.toLowerCase()}`;
   return ({'EURUSD=X':'fx_seurusd','GBPUSD=X':'fx_sgbpusd','JPY=X':'fx_susdjpy','AUDUSD=X':'fx_saudusd','CNY=X':'fx_susdcny','CHF=X':'fx_susdchf',
@@ -26,16 +25,17 @@ export function easternOffsetMinutes(utcMillis) {
   return (utcMillis>=nthSunday(2,2)+7*3600000&&utcMillis<nthSunday(10,1)+6*3600000)?-240:-300;
 }
 // 'Oct 16 07:59PM EDT' -> UTC ms；无时区后缀返回 null。
-export function parseUsMarkerTimestamp(text){
+export function parseUsMarkerTimestamp(text, referenceTime=Date.now()){
   const m=/^([A-Z][a-z]{2})\s+(\d{1,2})\s+(\d{1,2}):(\d{2})(AM|PM)\s+(EDT|EST)$/.exec(String(text||'').trim());
   if(!m)return null;
   const months={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
   const month=months[m[1]],day=Number(m[2]);let hour=Number(m[3]);const minute=Number(m[4]);
-  if(month===undefined||!day)return null;
+  if(month===undefined||day<1||day>31||hour<1||hour>12||minute>59)return null;
   const isPM=m[5]==='PM';if(isPM&&hour!==12)hour+=12;if(!isPM&&hour===12)hour=0;
-  const guessed=Date.UTC(new Date().getUTCFullYear(),month,day,hour,minute);
-  const offset=easternOffsetMinutes(guessed);
-  return guessed-offset*60000;
+  const year=new Date(referenceTime).getUTCFullYear(),offset=m[6]==='EDT'?4:5;
+  let result=Date.UTC(year,month,day,hour+offset,minute);
+  if(result>referenceTime+183*86400000)result=Date.UTC(year-1,month,day,hour+offset,minute);
+  return result<=referenceTime+60000?result:null;
 }
 const value = v => v!==''&&v!==undefined&&Number.isFinite(Number(v))?Number(v):null;
 const stamp = (day,time='00:00:00') => {
@@ -57,10 +57,12 @@ export function parseSinaQuotes(text,symbols,receivedAt=Date.now()) {
       else{open=value(a[2]);high=value(a[3]);low=value(a[4]);price=value(a[8]);previousClose=value(a[10]);volume=value(a[14]);timestamp=stamp(a[17],a[1]);name=a[0];reference='previous-settlement';}
     }else if(code.startsWith('rt_hk')){name=a[1];open=value(a[2]);previousClose=value(a[3]);high=value(a[4]);low=value(a[5]);price=value(a[6]);volume=value(a[12]);timestamp=stamp(a[17],a[18]);}
     else if(code.startsWith('gb_')){
-      // 新浪美股：[0]名称 [1]最新 [2]涨跌% [3]新浪取数时间(北京) [4]涨跌额 [5]开 [6]高 [7]低 [10]量 [25]美东报价标记 [26]美东收盘 [27]昨收
+      // [1] 为常规时段价，对应 [25]；[21] 与 [24] 是另一笔盘前/盘后报价。
       name=a[0];price=value(a[1]);change=value(a[4]);previousClose=value(a[26]);
       open=value(a[5]);high=value(a[6]);low=value(a[7]);volume=value(a[10]);
-      changePercent=value(a[2]);const marker=parseUsMarkerTimestamp(a[24]);timestamp=marker??stamp(a[3]);
+      const [publishedDay,publishedTime]=String(a[3]||'').split(' ');
+      const published=stamp(publishedDay,publishedTime);
+      changePercent=value(a[2]);timestamp=parseUsMarkerTimestamp(a[25],Math.min(receivedAt,published??receivedAt));
       reference='previous-close';
     }
     else if(code.startsWith('hf_')){
@@ -86,7 +88,7 @@ export function parseSinaQuotes(text,symbols,receivedAt=Date.now()) {
   return output;
 }
 async function textFetch(url){
-  const response=await fetch(url,{headers:{'User-Agent':'Mozilla/5.0 Shanhai/0.2','Referer':'https://vip.stock.finance.sina.com.cn/'},signal:AbortSignal.timeout(10000)});
+  const response=await marketFetch(url,{headers:{'User-Agent':'Mozilla/5.0 Shanhai/0.2','Referer':'https://vip.stock.finance.sina.com.cn/'},signal:AbortSignal.timeout(10000)});
   if(!response.ok)throw Object.assign(new Error(`新浪公开行情返回 HTTP ${response.status}。`),{status:502,code:'UPSTREAM_HTTP_ERROR'});
   return new TextDecoder('gb18030').decode(await response.arrayBuffer());
 }
@@ -104,11 +106,9 @@ export function parseJsonp(text){
   return JSON.parse(text.slice(start+2,end));
 }
 export async function fetchSinaCandles(symbol,interval,limit){
-  const domestic=isDomesticFuture(symbol),stock=/^\d{6}\.(SS|SZ)$/.test(symbol),period={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'1d':240}[interval];
-  if((!domestic&&!stock)||!period)throw Object.assign(new Error('新浪此源支持 1/5/15/30 分钟、1 小时和日线；请切换周期。'),{status:422,code:'UNSUPPORTED_INTERVAL'});
-  const sourceUrl=domestic
-    ?`https://stock2.finance.sina.com.cn/futures/api/jsonp.php/=/InnerFuturesNewService.${interval==='1d'?'getDailyKLine':'getFewMinLine'}?${new URLSearchParams({symbol:symbol.slice(5),type:String(period)})}`
-    :`https://quotes.sina.cn/cn/api/jsonp_v2.php/var%20_k=/CN_MarketDataService.getKLineData?${new URLSearchParams({symbol:sinaCode(symbol),scale:String(period),ma:'no',datalen:String(Math.min(1023,limit))})}`;
+  const domestic=isDomesticFuture(symbol),period={'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'1d':240}[interval];
+  if(!domestic||!period)throw Object.assign(new Error('新浪此源支持国内期货 1/5/15/30 分钟、1 小时和日线；请切换周期。'),{status:422,code:'UNSUPPORTED_INTERVAL'});
+  const sourceUrl=`https://stock2.finance.sina.com.cn/futures/api/jsonp.php/=/InnerFuturesNewService.${interval==='1d'?'getDailyKLine':'getFewMinLine'}?${new URLSearchParams({symbol:symbol.slice(5),type:String(period)})}`;
   const raw=parseJsonp(await textFetch(sourceUrl));if(!Array.isArray(raw))throw Object.assign(new Error('新浪未返回有效 K 线。'),{status:404,code:'NO_DATA'});
   const candles=raw.map(row=>{
     const date=String(row.d||row.day||'').split(' '),timestamp=stamp(date[0],date[1]);
@@ -119,5 +119,5 @@ export async function fetchSinaCandles(symbol,interval,limit){
   const entry=FUTURES_CATALOG.find(v=>v.symbol===symbol),last=sorted.at(-1);
   let current;try{[current]=await fetchPublicQuotes([symbol]);}catch{/* Valid history remains available when the independent quote feed fails. */}
   return {symbol,interval,candles:sorted,quote:current?.quote||{price:last.close,timestamp:last.timestamp,change:null,changePercent:null,volume:last.volume},
-    meta:{provider:'sina',providerName:'新浪公开 K 线',sourceUrl,exchange:entry?.exchange||(symbol.endsWith('.SS')?'SSE':'SZSE'),currency:'CNY',name:entry?.name||current?.meta.name||symbol,timezone:'Asia/Shanghai',delayMinutes:null,feedType:'snapshot',priceBasis:'unadjusted',fetchedAt:Date.now(),sourceTime:current?.quote.timestamp||last.timestamp,lastBarClosed:null,timestampConvention:'source-labeled',warnings:['公开网页 K 线的最近一根收盘状态未确认；日线接口可能仅包含上一交易日及以前数据。',...(domestic?['期货连续序列按源代码换月；未处理换月价差、乘数和保证金。']:[])]}};
+    meta:{provider:'sina',providerName:'新浪公开 K 线',sourceUrl,exchange:entry?.exchange||'SINA',currency:'CNY',name:entry?.name||current?.meta.name||symbol,timezone:'Asia/Shanghai',delayMinutes:null,feedType:'snapshot',priceBasis:'unadjusted',fetchedAt:Date.now(),sourceTime:current?.quote.timestamp||last.timestamp,lastBarClosed:null,timestampConvention:'source-labeled',warnings:['公开网页 K 线的最近一根收盘状态未确认；日线接口可能仅包含上一交易日及以前数据。','期货连续序列按源代码换月；未处理换月价差、乘数和保证金。']}};
 }

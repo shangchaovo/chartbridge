@@ -2,8 +2,8 @@
 export const INITIAL_BARS = 800;
 export const HISTORY_PAGE = 1000;
 
-export function canLoadOlder(candles, { imported = false } = {}) {
-  return !imported && Array.isArray(candles) && candles.length >= INITIAL_BARS;
+export function canLoadOlder(candles, { imported = false, historyIncomplete = false } = {}) {
+  return !imported && Array.isArray(candles) && candles.length > 0 && (candles.length >= INITIAL_BARS || historyIncomplete);
 }
 
 export function historyRequest({ symbol, interval, before }) {
@@ -25,15 +25,32 @@ export function mergeOlderBars(existing, older, before) {
   return { candles, added };
 }
 
-export function historyHasMore({ addedCount, received, requested, exhausted }) {
+export function historyHasMore({ addedCount, received, requested, exhausted, historyIncomplete = false }) {
   if (exhausted) return false;
-  return addedCount > 0 && received >= requested;
+  return addedCount > 0 && (received >= requested || historyIncomplete);
 }
 
 /** Keep bars older than the refreshed window when a live refresh only returns the latest page. */
 export function mergeRefresh(existing, fresh, recent = []) {
-  const oldestFresh = fresh?.[0]?.timestamp ?? Infinity;
-  const older = (existing || []).filter(bar => bar.timestamp < oldestFresh);
-  return [...new Map([...older, ...(fresh || []), ...recent].map(bar => [bar.timestamp, bar])).values()]
+  // A stale/short snapshot must not remove newer bars already received over the stream.
+  return [...new Map([...(existing || []), ...(fresh || []), ...recent].map(bar => [bar.timestamp, bar])).values()]
     .sort((a, b) => a.timestamp - b.timestamp);
+}
+
+export function mergeChartSnapshot(existing, snapshot, startedAt) {
+  const tail = snapshot.candles.at(-1);
+  const recent = existing.filter(bar => bar.receivedAt >= startedAt || (Number.isFinite(bar.sourceTime) &&
+    (snapshot.meta.cache === 'stale' || (bar.timestamp === tail?.timestamp && !tail.closed &&
+      (bar.closed || (snapshot.meta.provider === 'tradingview' && bar.sourceTime >= snapshot.meta.sourceTime))))));
+  return mergeRefresh(existing, snapshot.candles, recent);
+}
+
+/** updateData can only replace the last bar or append; historical corrections require a full recalculation. */
+export function canUpdateChartTail(previous, next) {
+  if (!previous?.length || next.length < previous.length) return false;
+  const keys = ['timestamp', 'open', 'high', 'low', 'close', 'volume', 'turnover', 'closeTime', 'closed'];
+  for (let i = 0; i < previous.length - 1; i++) {
+    if (keys.some(key => previous[i][key] !== next[i]?.[key])) return false;
+  }
+  return previous.at(-1).timestamp === next[previous.length - 1]?.timestamp;
 }

@@ -1,3 +1,5 @@
+import {pointsSpan,collapsedDotFigure} from './drawing-labels.js';
+
 export const FREEHAND_NAMES=Object.freeze(['localBrush','localHighlighter']);
 export const MAX_FREEHAND_POINTS=256;
 export const isFreehand=name=>FREEHAND_NAMES.includes(name);
@@ -22,11 +24,17 @@ export function registerFreehandOverlays(register){
   for(const name of FREEHAND_NAMES)register({name,totalStep:1,needDefaultPointFigure:false,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
     styles:{line:{color:name==='localHighlighter'?'#fbc02d':'#2962ff',size:name==='localHighlighter'?14:2,style:'solid'}},
     createPointFigures:({coordinates,overlay,barSpace})=>{
-      const shifted=coordinates.map((point,index)=>({...point,x:point.x+(overlay.points[index]?.xOffset||0)*barSpace.bar}));
+      const bar=Number.isFinite(barSpace?.bar)?barSpace.bar:0;
+      const shifted=coordinates.map((point,index)=>({...point,x:point.x+(overlay.points[index]?.xOffset||0)*bar})).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
       if(!shifted.length)return [];
       const highlighter=name==='localHighlighter',base=overlay.styles?.line?.color||'#2962ff',color=highlighter&&/^#[\da-f]{6}$/i.test(base)?`${base}55`:base;
       const size=overlay.styles?.line?.size||(highlighter?14:2);
-      if(shifted.length===1)return [{type:'circle',attrs:{...shifted[0],r:size/2},styles:{color},key:'freehand-stroke'}];
-      return [{type:'line',attrs:{coordinates:shifted},styles:{color,size,style:overlay.styles?.line?.style||'solid'},key:'freehand-stroke'}];
+      if(shifted.length===1)return [{type:'circle',attrs:{...shifted[0],r:Math.max(2,size/2)},styles:{color},key:'freehand-stroke'}];
+      const figures=[{type:'line',attrs:{coordinates:shifted},styles:{color,size,style:overlay.styles?.line?.style||'solid'},key:'freehand-stroke'}];
+      const span=pointsSpan(shifted);
+      if(span&&span.width<2&&span.height<2){
+        figures.push(collapsedDotFigure(span.cx,span.cy,color,size,{key:'freehand-marker',ignoreEvent:false,minRadius:highlighter?Math.max(3,size/2):2}));
+      }
+      return figures;
     }});
 }

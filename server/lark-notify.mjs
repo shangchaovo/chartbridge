@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { hostname, type } from 'node:os';
 import { join } from 'node:path';
 import { resolveFeishuWebhook, sendFeishuText } from './feishu.mjs';
 
@@ -52,62 +53,63 @@ export function parseLarkJson(text) {
   try { return JSON.parse(text.slice(start, end + 1)); } catch { return null; }
 }
 
-export async function larkIdentity(run = runLark) {
-  const result = await run(['auth', 'status', '--json']);
-  const body = parseLarkJson(result.stdout) || parseLarkJson(result.stderr) || {};
-  const user = body.identities?.user || {};
-  const bot = body.identities?.bot || {};
-  return {
-    userReady: user.available === true,
-    botReady: bot.available === true,
-    openId: typeof user.openId === 'string' ? user.openId : '',
-    userName: typeof user.userName === 'string' ? user.userName : '',
-  };
-}
-
-function messageIdOf(body) {
-  return body?.data?.message_id || body?.message_id || body?.data?.message?.message_id || '';
-}
-
-export async function sendViaLarkCli(text, { run = runLark, idempotencyKey = 'shanhai-alert-test' } = {}) {
-  const identity = await larkIdentity(run);
-  if (!/^[A-Za-z0-9_-]{1,80}$/.test(identity.openId || '')) return { sent: false, reason: 'cli_no_user' };
-  const as = identity.userReady ? 'user' : identity.botReady ? 'bot' : '';
-  if (!as) return { sent: false, reason: 'cli_unavailable' };
-  const idempotency = String(idempotencyKey || 'shanhai-alert').replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 50) || 'shanhai-alert';
-  const result = await run([
-    'im', '+messages-send', '--as', as, '--user-id', identity.openId,
-    '--text', String(text).replace(/[\0\r\n%]/g, ' ').slice(0, 2000), '--idempotency-key', idempotency,
-  ]);
-  const body = parseLarkJson(result.stdout) || parseLarkJson(result.stderr) || {};
-  if (result.code === 10 || body.error?.type === 'confirmation') return { sent: false, reason: 'confirmation_required' };
-  const messageId = messageIdOf(body);
-  if (result.code === 0 && body.ok !== false && messageId) {
-    return { sent: true, channel: as === 'user' ? 'lark-cli-user' : 'lark-cli-bot', messageId, userName: identity.userName };
+async function priceNoticeTarget({ run = runLark, readConfig, env = process.env } = {}) {
+  let config;
+  try {
+    config = readConfig ? await readConfig() : {};
+    if (!config || typeof config !== 'object' || Array.isArray(config)) return { reason: 'invalid_config' };
+  } catch {
+    return { reason: 'invalid_config' };
   }
-  return { sent: false, reason: 'cli_rejected' };
+  if (!Object.hasOwn(config, 'feishuBot')) {
+    const webhook = await resolveFeishuWebhook({ env, readConfig: () => config });
+    if (!webhook.configured) return { reason: webhook.invalid ? 'invalid_webhook' : 'missing_webhook' };
+    return { transport: 'feishu-webhook', label: '价格提醒发往已配置的飞书群机器人。', webhook };
+  }
+  const bot = config.feishuBot;
+  if (!bot || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(bot.profile ?? '') ||
+      !/^cli_[a-zA-Z0-9]+$/.test(bot.appId ?? '') || !/^oc_[a-zA-Z0-9]+$/.test(bot.chatId ?? '')) {
+    return { reason: 'invalid_config' };
+  }
+  // Services started from a gateway also inherit its session/profile markers.
+  const standalone = Object.fromEntries(Object.entries(env).filter(([key]) => !/^(HERMES|OPENCLAW)_/i.test(key)));
+  const execute = args => run(['--profile', bot.profile, ...args], { env: standalone });
+  const status = await execute(['auth', 'status', '--json']);
+  const identity = parseLarkJson(status.stdout);
+  if (status.code !== 0 || identity?.appId !== bot.appId || identity.identities?.bot?.available !== true) {
+    return { reason: 'cli_unavailable' };
+  }
+  return { transport: 'lark-cli-bot', label: `价格提醒由业务机器人发往「${bot.name || 'Trading 信号'}」。`, chatId: bot.chatId, execute };
 }
 
-export async function deliverPriceNotice(text, { run = runLark, readConfig, idempotencyKey, env = process.env } = {}) {
-  const cli = await sendViaLarkCli(text, { run, idempotencyKey });
-  if (cli.sent) return { ...cli, commit: true, notice: cli.channel };
-  // cli_rejected（如平台侧 21001 访问控制）同样回落到 webhook 备用通道；确认门禁保持停止。
-  if (cli.reason === 'confirmation_required') return { ...cli, commit: false };
-  const target = await resolveFeishuWebhook({ env, readConfig });
-  if (!target.configured) return { sent: false, commit: true, notice: cli.reason || (target.invalid ? 'invalid_webhook' : 'missing_webhook'), reason: cli.reason || (target.invalid ? 'invalid_webhook' : 'missing_webhook') };
-  const webhook = await sendFeishuText(target, text);
-  if (!webhook.sent) return { sent: false, commit: false, reason: webhook.reason };
-  return { sent: true, commit: true, notice: 'feishu-webhook', channel: 'feishu-webhook' };
-}
-
-export function channelStatus(identity, webhook) {
-  if (identity.userReady) return { configured: true, transport: 'lark-cli-user', label: `飞书将用已登录用户${identity.userName ? ` ${identity.userName}` : ''}的身份，在行情到达后立刻发给你自己。`, missing: '' };
-  if (identity.botReady) return { configured: true, transport: 'lark-cli-bot', label: '飞书机器人已可用。行情到达后立刻发给本机已记录的用户。', missing: '' };
-  if (webhook.configured) return { configured: true, transport: 'feishu-webhook', label: '飞书自定义机器人 webhook 可用。行情到达后立刻发送。', missing: '' };
+export async function channelStatus(options) {
+  const target = await priceNoticeTarget(options);
   return {
-    configured: false,
-    transport: 'none',
-    label: '',
-    missing: 'lark-cli 还没有可用身份：机器人缺少 app secret 或 token，用户登录也缺失。价格提醒会先走 lark-cli，失败后再试 data/notify.json 的 feishuWebhook。',
+    configured: Boolean(target.transport), transport: target.transport || 'none', label: target.label || '',
+    missing: target.reason ? '请核对价格提醒的飞书应用、群和本机 CLI 配置。' : '',
   };
+}
+
+async function sendToChat(target, text, idempotencyKey) {
+  const machine = hostname().split('.')[0].toUpperCase();
+  const system = { Windows_NT: 'Windows', Darwin: 'macOS' }[type()] || type();
+  const uuid = String(idempotencyKey || 'shanhai-alert').replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 50) || 'shanhai-alert';
+  const result = await target.execute([
+    'im', '+messages-send', '--as', 'bot', '--chat-id', target.chatId,
+    '--text', (`【图桥 · 价格提醒｜${machine}·${system}｜图桥直发】 ${text}`).replace(/[\0\r\n]/g, ' ').replace(/%/g, '％').slice(0, 2000), '--idempotency-key', uuid,
+  ]);
+  const body = parseLarkJson(result.stdout) || parseLarkJson(result.stderr);
+  if (result.code === 10 || body?.error?.type === 'confirmation') return { sent: false, reason: 'confirmation_required' };
+  const receipt = body?.data?.message || body?.data;
+  if (result.code !== 0 || body?.ok !== true || !receipt?.message_id || (receipt.chat_id && receipt.chat_id !== target.chatId)) {
+    return { sent: false, reason: 'cli_rejected' };
+  }
+  return { sent: true, messageId: receipt.message_id };
+}
+
+export async function deliverPriceNotice(text, options = {}) {
+  const target = await priceNoticeTarget(options);
+  if (target.reason) return { sent: false, commit: false, reason: target.reason };
+  const result = target.webhook ? await sendFeishuText(target.webhook, text) : await sendToChat(target, text, options.idempotencyKey);
+  return { ...result, commit: result.sent, notice: result.sent ? target.transport : result.reason, channel: target.transport };
 }

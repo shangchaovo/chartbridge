@@ -186,3 +186,54 @@ test('an uncertain network result retries the same batch and keeps newer server 
     assert.equal(store.settings().revision,latest.revision);assert.equal(a.instance.pending.size,0);
   }finally{a.instance.close();store.close();}
 });
+test('indicators and indicatorParams sync across devices via WorkspaceSync without charts.sqlite clobber',async()=>{
+  const store=new WorkspaceStore(':memory:');
+  // Simulate a stale charts.sqlite room holding legacy empty indicators: []
+  store.setChartSource(()=>({symbol:'TSLA',interval:'4h',chartType:'candle_solid',indicators:[],indicatorParams:{RSI:[14]},drawings:{},notes:{}}));
+  try{
+    const base=adopt(store);
+    // Pre-existing workspace had no indicators field -> seeded cleanly from legacy chart source once.
+    assert.deepEqual(base.fields.indicators,[]);
+    const events=[];store.on('settings',next=>events.push(next));
+    const a=client('macbook',base),b=client('windows',base);
+    a.instance.api=async(_path,options)=>patchWorkspaceSettings(store,JSON.parse(options.body),editor);
+    try{
+      a.edit('fields','indicators',['EMA','RSI','VOL']);
+      a.edit('fields','indicatorParams',{EMA:[9,21],RSI:[6]});
+      assert.equal(await a.instance.flush(),true);
+      const latest=store.settings();
+      assert.deepEqual(latest.fields.indicators,['EMA','RSI','VOL']);
+      assert.deepEqual(latest.fields.indicatorParams,{EMA:[9,21],RSI:[6]});
+      // Stale chartSource() must never overwrite synced indicators on read() or subsequent writes.
+      assert.deepEqual(store.read().indicators,['EMA','RSI','VOL']);
+      assert.deepEqual(store.read().indicatorParams,{EMA:[9,21],RSI:[6]});
+      assert.equal(store.read().symbol,'TSLA');
+      assert.ok(events.length>=1);
+      b.instance.receive(events.at(-1));
+      assert.deepEqual(b.read().fields.indicators,['EMA','RSI','VOL']);
+      assert.deepEqual(b.read().fields.indicatorParams,{EMA:[9,21],RSI:[6]});
+      // Reordering sub-pane indicators propagates cleanly.
+      a.edit('fields','indicators',['EMA','VOL','RSI']);
+      assert.equal(await a.instance.flush(),true);
+      b.instance.receive(store.settings());
+      assert.deepEqual(b.read().fields.indicators,['EMA','VOL','RSI']);
+      // Invalid indicator payloads are rejected with 400.
+      assert.throws(()=>patch(store,store.settings(),'field','indicators',['bad-name!']),{status:400});
+      assert.throws(()=>patch(store,store.settings(),'field','indicators',Array.from({length:13},(_,i)=>`I${i}`)),{status:400});
+      assert.throws(()=>patch(store,store.settings(),'field','indicatorParams',{RSI:[-5]}),{status:400});
+    }finally{a.instance.close();b.instance.close();}
+  }finally{store.close();}
+});
+test('shanhai-active-tab accepts lab and integrations without blocking WorkspaceSync',()=>{
+  const store=new WorkspaceStore(':memory:');
+  try{
+    const base=adopt(store);
+    assert.doesNotThrow(()=>validateSetting('preference','shanhai-active-tab','lab'));
+    assert.doesNotThrow(()=>validateSetting('preference','shanhai-active-tab','integrations'));
+    const next1=patch(store,base,'preference','shanhai-active-tab','lab');
+    assert.equal(next1.preferences['shanhai-active-tab'],'lab');
+    const next2=patch(store,next1,'preference','shanhai-active-tab','integrations');
+    assert.equal(next2.preferences['shanhai-active-tab'],'integrations');
+    assert.throws(()=>patch(store,next2,'preference','shanhai-active-tab','unknown-tab'),{status:400});
+  }finally{store.close();}
+});

@@ -1,3 +1,5 @@
+import { pointsSpan, collapsedDotFigure } from './drawing-labels.js';
+
 // Path stays open. Polyline can close by snapping the last click back to the
 // first anchor; Esc, right-click and double-click leave it open.
 export const PATH_NAMES = Object.freeze(['localPath', 'localPolyline']);
@@ -55,8 +57,14 @@ export function pathFigures({coordinates, overlay}) {
       fill = settings.fill;
     } catch { closed = false; }
   }
-  if (closed && pts.length >= 3) return [{type: 'polygon', key: 'path-stroke', attrs: {coordinates: pts}, styles: {style: fill ? 'stroke_fill' : 'stroke', color: fill ? fillOf(color) : 'transparent', borderColor: color, borderSize: size, borderStyle: style}}];
-  return [{type: 'line', key: 'path-stroke', attrs: {coordinates: pts}, styles: {color, size, style}}];
+  const figures = closed && pts.length >= 3
+    ? [{type: 'polygon', key: 'path-stroke', attrs: {coordinates: pts}, styles: {style: fill ? 'stroke_fill' : 'stroke', color: fill ? fillOf(color) : 'transparent', borderColor: color, borderSize: size, borderStyle: style}}]
+    : [{type: 'line', key: 'path-stroke', attrs: {coordinates: pts}, styles: {color, size, style}}];
+  const span = pointsSpan(pts);
+  if (span && span.width < 2 && span.height < 2) {
+    figures.push(collapsedDotFigure(span.cx, span.cy, color, size, {key: 'path-marker', ignoreEvent: false}));
+  }
+  return figures;
 }
 
 export function registerPathOverlays(register, {toPixel} = {}) {

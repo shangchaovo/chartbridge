@@ -1,18 +1,20 @@
 import { chartStateFromWorkspace, chartStateAfterOperations, diffChartStates, mergeChartStates } from './collab-state.js';
+import { openEventSource } from './event-source.js';
 export function newId(){return globalThis.crypto?.randomUUID?.()||`c-${[...crypto.getRandomValues(new Uint32Array(4))].map(n=>n.toString(16)).join('-')}`;}
 
 export class ChartCollaboration {
-  constructor({api,capture,apply,changed,actor,canEdit=true}){
-    Object.assign(this,{api,capture,apply,changed,actor,canEdit});
+  constructor({api,capture,apply,changed,agentStudy,actor,canEdit=true}){
+    Object.assign(this,{api,capture,apply,changed,agentStudy,actor,canEdit});
     this.conflicts=[];this.status='connecting';this.applying=false;this.closed=false;
     // Bounded push latency: short debounce for burst edits, plus a hard cap so a
     // continuous stream of edits (dragging, typing) still publishes promptly.
     this.debounceMs=200;this.maxWaitMs=800;this.retryMs=3000;this.retryAt=0;
   }
   start(snapshot){
-    this.base=structuredClone(snapshot);this.status='connected';this.events=new EventSource('/api/chart/events?room=main');
+    this.base=structuredClone(snapshot);this.status='connected';this.events=openEventSource('/api/chart/events?room=main',['chart','agent-study']);
     this.events.addEventListener('chart',event=>{try{this.receive(JSON.parse(event.data));}catch(error){this.status=error.message;this.changed(this);}});
-    this.events.onopen=()=>{this.status='connected';this.changed(this);void this.refresh();};
+    this.events.addEventListener('agent-study',event=>this.agentStudy?.(JSON.parse(event.data)));
+    this.events.onopen=()=>{this.status='connected';this.changed(this);void this.refresh();this.agentStudy?.();};
     this.events.onerror=()=>{this.status='reconnecting';this.changed(this);};this.changed(this);
   }
   localState(){return chartStateFromWorkspace(this.capture());}

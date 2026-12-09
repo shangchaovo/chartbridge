@@ -1,7 +1,7 @@
 const INTERVALS = {
   '1': '1m', '1m': '1m', '5': '5m', '5m': '5m', '15': '15m', '15m': '15m',
   '30': '30m', '30m': '30m', '60': '1h', '1h': '1h', '240': '4h', '4h': '4h',
-  d: '1d', '1d': '1d', '1D': '1d', w: '1w', '1w': '1w', '1W': '1w',
+  d: '1d', D: '1d', '1d': '1d', '1D': '1d', w: '1w', W: '1w', '1w': '1w', '1W': '1w',
 };
 const CHARTS = {
   candle: 'candle_solid', candles: 'candle_solid', candle_solid: 'candle_solid',
@@ -30,8 +30,6 @@ export function normalizeImportedSymbol(raw, catalog = []) {
   }
   if (['COINBASE', 'BITSTAMP', 'PYTH', 'IG', 'BINANCE-SPOT'].includes(venue)) return upper;
   if (venue === 'HKEX' && /^\d{1,5}$/.test(symbol)) symbol = `${symbol.padStart(4, '0')}.HK`;
-  else if (venue === 'SSE' && /^\d{6}$/.test(symbol)) symbol = `${symbol}.SS`;
-  else if ((venue === 'SZSE' || venue === 'SZ') && /^\d{6}$/.test(symbol)) symbol = `${symbol}.SZ`;
   else if (['NASDAQ', 'NYSE', 'AMEX', 'BINANCE', 'FX', 'TVC', 'SP', 'BATS', 'COINBASE', 'BITSTAMP', 'OANDA'].includes(venue)) symbol = ticker;
   if (!/^[A-Z0-9.@^=_-]{1,40}$/.test(symbol)) return '';
   return symbol;

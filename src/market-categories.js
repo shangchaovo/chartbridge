@@ -1,11 +1,11 @@
 export const MARKET_NAMES = Object.freeze({
-  crypto: '加密', 'us-binance': '币安美股', us: '券商美股', hk: '港股', cn: 'A股',
+  crypto: '加密', 'us-binance': '币安美股', us: '券商美股', hk: '港股',
   'cn-futures': '国内期货', forex: '外汇', futures: '国际期货', indices: '指数',
   global: '其他市场', local: '本地数据',
 });
 
 export const MARKET_FILTERS = Object.freeze([
-  ['all', '全部'], ['crypto', '加密'], ['cn', 'A股'], ['hk', '港股'],
+  ['all', '全部'], ['crypto', '加密'], ['hk', '港股'],
   ['us-binance', '币安美股'], ['us', '券商美股'], ['etf', 'ETF'],
   ['forex', '外汇'], ['futures', '国际期货'], ['indices', '指数'],
   ['global', '其他市场'], ['local', '本地'],
@@ -24,7 +24,7 @@ export function matchesMarket(item, market) {
 
 export function usStockLabel(item) {
   const market = marketCategory(item);
-  const region = ({ kr: '韩股', hk: '港股', cn: '中国股票', 'pre-ipo': '盘前' })[item.underlyingMarket];
+  const region = ({ kr: '韩股', hk: '港股', 'pre-ipo': '盘前' })[item.underlyingMarket];
   return market === 'us-binance' ? item.type === 'stock-token' ? '币安美股 · 股票代币' :
     region ? `币安股票 · ${region}永续` : '币安美股 · 永续' : market === 'us' ? '券商美股' : '';
 }

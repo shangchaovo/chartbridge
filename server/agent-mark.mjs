@@ -1,22 +1,43 @@
 const MODELS = ['gpt-4o-mini', 'gpt-4.1-mini', 'deepseek-chat'];
+export const MAGPIE_BASE = 'http://127.0.0.1:3425/v1';
+const MAGPIE_MODELS = ['auto/deepseek-v4.1-flash', 'auto/glm-5.3-flash'];
+const OPENAI_BASE = 'https://api.openai.com/v1';
+
+export function isLocalMagpie(baseUrl) {
+  let url;
+  try { url=new URL(baseUrl); } catch { return false; }
+  return url.protocol==='http:' && ['127.0.0.1','localhost','[::1]'].includes(url.hostname) && url.port==='3425' &&
+    !url.username && !url.password && !url.search && !url.hash && /^\/v1(?:\/chat\/completions)?\/?$/.test(url.pathname);
+}
 
 export function publicAgentStatus(config) {
   const missing = [];
-  if (!config.apiKey) missing.push('API key（data/agent.json 的 apiKey，或环境变量 OPENAI_API_KEY）');
+  const magpie = isLocalMagpie(config.baseUrl);
+  const models = magpie ? MAGPIE_MODELS : MODELS;
+  if (!config.apiKey && !magpie) missing.push('API key（data/agent.json 的 apiKey，或环境变量 OPENAI_API_KEY）');
   return {
     configured: missing.length === 0,
     missing,
     baseUrl: config.baseUrl,
     model: config.model,
-    models: MODELS.includes(config.model) ? MODELS : [config.model, ...MODELS],
+    gateway: magpie ? 'Magpie' : '主机模型接口',
+    models: models.includes(config.model) ? models : [config.model, ...models],
   };
 }
 
 export function mergeAgentConfig(saved, incoming = {}, env = process.env) {
   const file = saved && typeof saved === 'object' ? saved : {};
-  const apiKey = String(incoming.apiKey || env.OPENAI_API_KEY || file.apiKey || '').trim();
-  const baseUrl = String(incoming.baseUrl || env.OPENAI_BASE_URL || file.baseUrl || 'https://api.openai.com/v1').trim().replace(/\/$/, '');
-  const model = String(incoming.model || env.OPENAI_MODEL || file.model || 'gpt-4o-mini').trim();
+  const normalize = value => String(value).trim().replace(/\/$/, '').replace(/\/chat\/completions$/, '');
+  const envBase = normalize(env.OPENAI_BASE_URL || OPENAI_BASE);
+  const fileBase = normalize(file.baseUrl || OPENAI_BASE);
+  const savedMagpie = isLocalMagpie(file.baseUrl);
+  const baseUrl = normalize(incoming.baseUrl || (savedMagpie && fileBase) || env.OPENAI_BASE_URL || file.baseUrl || OPENAI_BASE);
+  const sameFile = baseUrl===fileBase ? file : {};
+  const sameEnv = baseUrl===envBase ? env : {};
+  // 主机明确选择 Magpie 后，其他应用的 OpenAI 环境变量不能切换共享调用路线。
+  const local = savedMagpie ? sameFile : {};
+  const apiKey = String(incoming.apiKey || local.apiKey || sameEnv.OPENAI_API_KEY || sameFile.apiKey || '').trim();
+  const model = String(incoming.model || local.model || sameEnv.OPENAI_MODEL || sameFile.model || (isLocalMagpie(baseUrl) ? MAGPIE_MODELS[0] : MODELS[0])).trim();
   return { apiKey, baseUrl, model };
 }
 
@@ -69,36 +90,33 @@ export function parseAgentAnnotations(raw, lastClose) {
   return annotations;
 }
 
-function safeError(text) {
-  return String(text || '模型接口没有成功。').replace(/sk-[A-Za-z0-9_-]{8,}/g, 'sk-***').slice(0, 240);
-}
-
-export async function requestAnnotations({ config, symbol, interval, candles, fetchImpl = fetch }) {
-  if (!config.apiKey) {
+export async function agentCompletion(config, messages, fetchImpl = fetch) {
+  if (!publicAgentStatus(config).configured) {
     const error = new Error('缺少 API key。请写入 data/agent.json 或环境变量 OPENAI_API_KEY。');
     error.status = 409;
     throw error;
   }
+  const headers = { 'Content-Type': 'application/json' };
+  if (config.apiKey) headers.Authorization = `Bearer ${config.apiKey}`;
+  const response = await fetchImpl(chatCompletionsUrl(config.baseUrl), {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ model: config.model, temperature: 0.2, messages }),
+    redirect: 'error',
+    signal: AbortSignal.timeout(90000),
+  }).catch(error => { throw Object.assign(new Error(error.name==='TimeoutError'?'主机模型网关响应超时。':'无法连接主机的模型网关。'), {status:502}); });
+  if (!response.ok) throw Object.assign(new Error(`模型网关返回 HTTP ${response.status}，请在主机检查模型与授权。`), {status:502});
+  const payload = await response.json().catch(()=>{ throw Object.assign(new Error('模型网关返回了无法解析的响应。'),{status:502}); });
+  return {content:payload?.choices?.[0]?.message?.content, model:typeof payload.model==='string' ? payload.model.slice(0,160) : null};
+}
+
+export async function requestAnnotations({ config, symbol, interval, candles, fetchImpl = fetch }) {
   const brief = candleBrief(candles);
   if (brief.length < 2) throw Object.assign(new Error('当前图表没有足够的真实 K 线。'), { status: 422 });
   const last = brief.at(-1);
-  const url = chatCompletionsUrl(config.baseUrl);
-  const response = await fetchImpl(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.apiKey}` },
-    body: JSON.stringify({
-      model: config.model,
-      temperature: 0.2,
-      messages: [
-        { role: 'system', content: '你是图表标注助手。只返回 JSON，不要解释。格式：{"annotations":[{"kind":"hline"|"text"|"range","price":数字,"price2":数字,"text":"简短中文"}]}。price 必须来自给定 K 线的高低点附近。最多 3 条。' },
-        { role: 'user', content: JSON.stringify({ symbol, interval, lastClose: last.c, bars: brief }) },
-      ],
-    }),
-    redirect: 'error',
-    signal: AbortSignal.timeout(30000),
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(safeError(payload?.error?.message || `模型接口返回 ${response.status}`)), { status: 502 });
-  const content = payload?.choices?.[0]?.message?.content;
-  return { annotations: parseAgentAnnotations(content, last.c), model: config.model, symbol, interval, bars: brief.length };
+  const {content} = await agentCompletion(config, [
+    { role: 'system', content: '你是图表标注助手。只返回 JSON，不要解释。格式：{"annotations":[{"kind":"hline"|"text"|"range","price":数字,"price2":数字,"text":"简短中文"}]}。price 必须来自给定 K 线的高低点附近。最多 3 条。' },
+    { role: 'user', content: JSON.stringify({symbol,interval,lastClose:last.c,bars:brief}) },
+  ], fetchImpl);
+  return {annotations:parseAgentAnnotations(content,last.c), model:config.model, symbol, interval, bars:brief.length};
 }

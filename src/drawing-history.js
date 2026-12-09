@@ -1,4 +1,5 @@
-// History is scoped to symbol + interval and contains only user drawings.
+// The caller chooses the scope. The chart stores all interval buckets for a
+// symbol together so cross-interval edits and removals can be undone atomically.
 const clean = value => value && typeof value === 'object' ? Array.isArray(value) ? value.map(clean) :
   Object.fromEntries(Object.keys(value).sort().filter(key => !['author','updatedAt'].includes(key)).map(key => [key,clean(value[key])])) : value;
 const same = (a,b) => JSON.stringify(clean(a)) === JSON.stringify(clean(b));

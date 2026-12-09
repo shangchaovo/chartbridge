@@ -118,3 +118,24 @@ test('reconnecting the chart SSE refetches the room snapshot',async()=>{
     assert.equal(fetched,1,'实际 start 注册的 onopen 应触发一次补拉。');
   }finally{client.close();charts.close();if(OriginalEventSource===undefined)delete globalThis.EventSource;else globalThis.EventSource=OriginalEventSource;}
 });
+test('cross-device symbol, interval, and chartType navigation never triggers blocking conflicts',()=>{
+  const base=chartStateFromWorkspace(),local=structuredClone(base),remote=structuredClone(base);
+  local.symbol='NVDA';local.interval='4h';local.chartType='candle_hollow';
+  remote.symbol='TSLA';remote.interval='15m';remote.chartType='line';
+  // Simulate legacy indicators/indicatorParams present in remote charts.sqlite blob.
+  remote.indicators=[];remote.indicatorParams={RSI:[14]};
+  const merged=mergeChartStates(base,local,remote);
+  assert.deepEqual(merged.conflicts,[]);
+  assert.equal(merged.state.symbol,'NVDA');
+  assert.equal(merged.state.interval,'4h');
+  assert.equal(merged.state.chartType,'candle_hollow');
+  assert.equal(merged.state.indicators,undefined);
+  assert.equal(merged.state.indicatorParams,undefined);
+  // SharedCharts still gracefully accepts legacy indicator ops from older open tabs.
+  const charts=new SharedCharts(':memory:');
+  try{
+    const next=charts.apply('main',batch(0,[{type:'set_field',field:'indicators',value:['EMA','RSI']},{type:'set_field',field:'indicatorParams',value:{RSI:[6]}}],'legacy-ind'),editor);
+    assert.equal(next.revision,1);
+    assert.deepEqual(next.state.indicators,['EMA','RSI']);
+  }finally{charts.close();}
+});

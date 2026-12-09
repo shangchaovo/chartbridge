@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { parseSinaQuotes,parseJsonp,sinaCode,fetchPublicQuotes } from '../server/public-feeds.mjs';
 import { MarketHub,decodeBinanceEvent } from '../server/market-hub.mjs';
-test('public commodity futures and A shares retain source date/time and previous settlement/close',()=>{
-  const text='var hq_str_nf_RB0="螺纹钢连续,145544,3073,3084,3053,0,3069,3070,3069,0,3076,863,780,1734324,752165,沪,螺纹钢,2026-10-15";\nvar hq_str_sh600519="贵州茅台,1286,1286,1314,1318,1282,1314,1315,5567622,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2026-10-15,14:56:02,00";';
-  const [future,stock]=parseSinaQuotes(text,['SINA:RB0','600519.SS'],Date.parse('2026-10-15T06:56:03Z'));
+test('public commodity futures retain source date/time and previous settlement/close',()=>{
+  const text='var hq_str_nf_RB0="螺纹钢连续,145544,3073,3084,3053,0,3069,3070,3069,0,3076,863,780,1734324,752165,沪,螺纹钢,2026-10-15";\nvar hq_str_rt_hk00700="TENCENT,数 quotations,380.4,381.0,379.2,380.8";';
+  const [future]=parseSinaQuotes(text,['SINA:RB0'],Date.parse('2026-10-15T06:56:03Z'));
   assert.equal(future.quote.price,3069);assert.equal(future.quote.change,-7);assert.equal(future.quote.changeReference,'previous-settlement');assert.equal(future.quote.timestamp,Date.parse('2026-10-15T06:55:44Z'));
-  assert.equal(stock.meta.ageMs,1000);assert.equal(stock.quote.price,1314);assert.equal(future.meta.delayVerified,false);assert.equal(future.meta.feedType,'poll');
+  assert.equal(future.meta.delayVerified,false);assert.equal(future.meta.feedType,'poll');
   assert.equal(sinaCode('0700.HK'),'rt_hk00700');assert.equal(parseSinaQuotes('var hq_str_nf_RB0="";',['SINA:RB0']).length,0);
 });
 test('JSONP is parsed without evaluating any JavaScript',()=>{
@@ -28,6 +28,23 @@ test('official stream records carry bar closure and measured transport age',()=>
   assert.equal(decodeBinanceEvent({...event,k:{...event.k,c:'200'}}),null);assert.equal(decodeBinanceEvent('not json'),null);
 });
 class Socket extends EventEmitter{constructor(){super();this.readyState=0;this.sent=[];}send(raw){this.sent.push(JSON.parse(raw));}open(){this.readyState=1;this.emit('open');}close(){this.readyState=3;this.emit('close');}terminate(){this.close();}}
+test('quote polling rotates through all eligible symbols while limiting each batch to four',async t=>{
+  let now=Date.UTC(2026,9,31,12);
+  t.mock.method(Date,'now',()=>now);
+  const polled=[], symbols=['^ONE','^TWO','^THREE','^FOUR','^FIVE','^SIX','^SEVEN','^EIGHT'];
+  const hub=new MarketHub({history:async({symbol})=>{
+    polled.push(symbol);
+    return {quote:{price:10,timestamp:now},meta:{provider:'yahoo'}};
+  }});
+  try{
+    hub.clients.add({requests:symbols.map(symbol=>({symbol})),callback(){}});
+    await hub.tick();
+    assert.deepEqual(polled,symbols.slice(0,4));
+    now+=3000;
+    await hub.tick();
+    assert.deepEqual(polled,symbols);
+  }finally{hub.close();}
+});
 test('upstream subscriptions are shared, out-of-order frames are rejected, disconnect reconnects',()=>{
   const sockets=[],hub=new MarketHub({socketFactory:()=>{const socket=new Socket();sockets.push(socket);return socket;},publicQuotes:async()=>[]});const frames=[];
   const a=hub.subscribe([{symbol:'BTCUSDT',interval:'1m'}],e=>frames.push(e));const b=hub.subscribe([{symbol:'BTCUSDT',interval:'1m'}],()=>{});

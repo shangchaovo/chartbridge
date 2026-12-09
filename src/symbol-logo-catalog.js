@@ -1,5 +1,6 @@
 // Public symbol metadata fetched by scripts/sync-all-symbol-logos.mjs. Runtime is offline.
 export const SYMBOL_LOGOS={
+  "^BSESN": "tv-766289ff9342e389.svg",
   "^DJI": "tv-2ee27c0b36089706.svg",
   "^FCHI": "tv-8bdd6c23c77c8d5c.svg",
   "^FTSE": "tv-91e074a70a893260.svg",
@@ -8,36 +9,82 @@ export const SYMBOL_LOGOS={
   "^HSCE": "tv-b778a95dcff08bca.svg",
   "^HSI": "tv-8302b934c1913a37.svg",
   "^IXIC": "tv-1aa729ee3b3c5f5d.svg",
+  "^JKSE": "tv-691b061d3517a6da.svg",
   "^KS11": "tv-d38291e86b3dee0a.svg",
   "^N225": "tv-d44283c7303f4894.svg",
   "^NDX": "tv-7c696835206407a7.svg",
+  "^NSEI": "tv-c3427f3ad8e454ab.svg",
+  "^NYA": "tv-350dd892898a7c3f.svg",
+  "^SOX": "tv-1c77d750dbc500e0.svg",
+  "^SSMI": "tv-a6ffcfbcb75f7e3b.svg",
+  "^STI": "tv-1916d155f70e8fb8.svg",
+  "^STOXX50E": "tv-9787c3d560909c82.svg",
   "^TWII": "tv-afcd03d8d1c6dca7.svg",
   "^VIX": "tv-f2df797d503bdf95.svg",
   "000001.SS": "tv-5c4fb5f9fb561436.svg",
   "000001.SZ": "tv-2e8febceb89b8d02.svg",
+  "000002.SZ": "tv-cb7cfbc596302b42.svg",
   "000016.SS": "tv-f8eea66e65e70d67.svg",
   "000063.SZ": "tv-4dbe391b8fcf977a.svg",
+  "000066.SZ": "tv-8102bf2d1ea9748d.svg",
+  "000100.SZ": "tv-1ec9684d49a72e87.svg",
   "000300.SS": "tv-f63deae6a2fb65fc.svg",
   "000333.SZ": "tv-9466bdc754978218.svg",
+  "000338.SZ": "tv-b4608cbd07858bf5.svg",
+  "000425.SZ": "tv-5d687160074568d8.svg",
   "0005.HK": "tv-ce749e840dcada0f.svg",
+  "000538.SZ": "tv-dfd0750fb14c6029.svg",
   "000568.SZ": "tv-bdb7362eaf0b4716.svg",
+  "000625.SZ": "tv-d9c7490b295db4d0.svg",
   "000651.SZ": "tv-267ab006f88219bd.svg",
+  "000661.SZ": "tv-6bd01ef8095241e0.svg",
   "000725.SZ": "tv-18614b82826f5825.svg",
+  "000733.SZ": "tv-9c435aa109b70d9c.svg",
+  "000768.SZ": "tv-807cd54700773aee.svg",
+  "000776.SZ": "tv-b66984dd1250b7e3.svg",
+  "000786.SZ": "tv-b0991dd8a3878e01.svg",
+  "000792.SZ": "tv-5ddcfea4d6996bec.svg",
+  "000807.SZ": "tv-a16d9c91b6f0f84f.svg",
   "000858.SZ": "tv-5ea0a6fea7b860ab.svg",
+  "000876.SZ": "tv-9ac010f4b65f92cc.svg",
+  "000895.SZ": "tv-a0cf1731ca1148f0.svg",
   "000905.SS": "tv-21580f610c220f13.svg",
+  "000938.SZ": "tv-11b4d0fe5ad9d0b4.svg",
+  "000977.SZ": "tv-7783b86bbf3d9f07.svg",
   "0016.HK": "tv-edbfe23c2c6ecd93.svg",
+  "002007.SZ": "tv-4977746b373b415a.svg",
   "002027.SZ": "tv-08166db3920ecfb7.svg",
+  "002050.SZ": "tv-15e9f2df244abd42.svg",
+  "002074.SZ": "tv-d2d1071b6d46916f.svg",
+  "002142.SZ": "tv-dfeb6a8c8a18f9e3.svg",
+  "002179.SZ": "tv-807cd54700773aee.svg",
+  "002180.SZ": "tv-0eab1d761efbd25e.svg",
+  "002185.SZ": "tv-2ced415b43e60809.svg",
   "002230.SZ": "tv-55c3d3f8067ed24a.svg",
+  "002241.SZ": "tv-9a72d0c3dcacd9cc.svg",
+  "002271.SZ": "tv-d7453847f647a6b2.svg",
+  "002304.SZ": "tv-0b1c05b415da336f.svg",
   "002352.SZ": "tv-b1fa3f391acd2525.svg",
   "002371.SZ": "tv-9f17d9778bbb25eb.svg",
   "002415.SZ": "tv-819b072bc7e9ad68.svg",
+  "002460.SZ": "tv-d9f0cf21824998b5.svg",
+  "002466.SZ": "tv-b54acb5df8e9d09d.svg",
   "002475.SZ": "tv-da73093c37336a1b.svg",
+  "002498.SZ": "tv-907fa94d84402a1f.svg",
+  "002555.SZ": "tv-fc2d38c4396e0237.svg",
   "002594.SZ": "tv-adaaf8a746bc1b68.svg",
+  "002709.SZ": "tv-89f95af67e8b3e8c.svg",
   "002714.SZ": "tv-be786a5647e32ada.svg",
+  "002812.SZ": "tv-c68e2350561bbb83.svg",
+  "002821.SZ": "tv-96b64e4ba48f5827.svg",
+  "002916.SZ": "tv-7d8773893d7df1c3.svg",
+  "002938.SZ": "tv-083063ced2a6bf98.svg",
+  "003816.SZ": "tv-308018ec62a46acb.svg",
   "0175.HK": "tv-f19894406785b30b.svg",
   "0388.HK": "tv-e8934d6596d7d912.svg",
   "0669.HK": "tv-638e8db91075165e.svg",
   "0700.HK": "tv-9c8ae69b84f21a2e.svg",
+  "0728.HK": "tv-242ccab7f15e9df4.svg",
   "0857.HK": "tv-e5c416b13065e849.svg",
   "0883.HK": "tv-fe137755cac42f72.svg",
   "0939.HK": "tv-a9bd6961ce8362ee.svg",
@@ -52,11 +99,18 @@ export const SYMBOL_LOGOS={
   "1000SATSUSDC": "tv-a3eedacd3b209d09.svg",
   "1000SATSUSDT": "tv-a3eedacd3b209d09.svg",
   "1024.HK": "tv-fe35074ac8b117e1.svg",
+  "1055.HK": "tv-364c37b45dd575f8.svg",
+  "1109.HK": "tv-46bc4bb1c6cccdc0.svg",
+  "1113.HK": "tv-4e853ae4f5cad959.svg",
   "1211.HK": "tv-adaaf8a746bc1b68.svg",
   "1299.HK": "tv-4c0a5662800fe143.svg",
   "1398.HK": "tv-dc9262abd932ea92.svg",
+  "159792.SZ": "tv-bb03529f0624667f.svg",
+  "159892.SZ": "tv-e0beb181272094d5.svg",
   "159915.SZ": "tv-bb03529f0624667f.svg",
   "159919.SZ": "tv-cc225320315b00a1.svg",
+  "159941.SZ": "tv-126c60e8addb2038.svg",
+  "159949.SZ": "tv-b9ac50aa51de661b.svg",
   "1810.HK": "tv-c608c4787821de1b.svg",
   "1928.HK": "tv-0a80dd5aba809c75.svg",
   "1INCHUSDC": "tv-5036f3a9bb1bf7da.svg",
@@ -64,18 +118,36 @@ export const SYMBOL_LOGOS={
   "1MBABYDOGEUSDC": "tv-f55ff4524fd3e582.svg",
   "1MBABYDOGEUSDT": "tv-f55ff4524fd3e582.svg",
   "2015.HK": "tv-00a9e4255a5b6306.svg",
+  "2020.HK": "tv-62f3d904419b7f15.svg",
   "2269.HK": "tv-73ea63828cd1e18e.svg",
   "2318.HK": "tv-2e8febceb89b8d02.svg",
   "2800.HK": "tv-ae3d2acfdcbde7c4.svg",
   "2828.HK": "tv-ae3d2acfdcbde7c4.svg",
   "2ZUSDC": "tv-028fb0679b1451ef.svg",
   "2ZUSDT": "tv-028fb0679b1451ef.svg",
+  "300014.SZ": "tv-1e091c6ca2dc1b35.svg",
+  "300015.SZ": "tv-7f532b7579c33309.svg",
+  "300033.SZ": "tv-77e4d46e7d22f87a.svg",
   "300059.SZ": "tv-62949f9b189e6e17.svg",
+  "300122.SZ": "tv-690e9cf633510110.svg",
   "300124.SZ": "tv-cd1a85206c828016.svg",
+  "300142.SZ": "tv-e0691bdcdd705e16.svg",
+  "300223.SZ": "tv-b7eee1a28c685142.svg",
+  "300274.SZ": "tv-b07c3f2e92368978.svg",
   "300308.SZ": "tv-876bb11dc3233f60.svg",
+  "300347.SZ": "tv-26c3ad64ddea6178.svg",
+  "300394.SZ": "tv-7964c7282dfe6295.svg",
+  "300408.SZ": "tv-ca40b82e3fc77b7a.svg",
+  "300413.SZ": "tv-40a033c363238c23.svg",
+  "300418.SZ": "tv-db2b3520386c16d0.svg",
+  "300433.SZ": "tv-10c4a2ed5794cd41.svg",
+  "300476.SZ": "tv-87141faf354bea81.svg",
   "300502.SZ": "tv-960ab6c1726d0660.svg",
+  "300661.SZ": "tv-b36709e403be1dd2.svg",
   "300750.SZ": "tv-e74231ce8ef0aab9.svg",
   "300760.SZ": "tv-25ffef86872a1998.svg",
+  "300896.SZ": "tv-ab3a6a97f46cdebf.svg",
+  "301269.SZ": "tv-c9eb9557784fa968.svg",
   "3033.HK": "tv-57d4ab15fe393485.svg",
   "3690.HK": "tv-db36e7bd45191ce4.svg",
   "3968.HK": "tv-9c019d88abe260ac.svg",
@@ -84,37 +156,131 @@ export const SYMBOL_LOGOS={
   "510050.SS": "tv-e0beb181272094d5.svg",
   "510300.SS": "tv-79cc7410984c18e1.svg",
   "510500.SS": "tv-95f28bac87bfa541.svg",
+  "510880.SS": "tv-79cc7410984c18e1.svg",
   "512100.SS": "tv-95f28bac87bfa541.svg",
+  "512170.SS": "tv-c0bfca0834af3e25.svg",
+  "512400.SS": "tv-95f28bac87bfa541.svg",
   "512480.SS": "tv-e4d7560319bd0ef6.svg",
+  "512660.SS": "tv-a874215dd84b2dfb.svg",
+  "512690.SS": "tv-266965f4472338c7.svg",
+  "512760.SS": "tv-a874215dd84b2dfb.svg",
+  "512800.SS": "tv-c0bfca0834af3e25.svg",
   "512880.SS": "tv-f5e62db76a7d0aba.svg",
   "513100.SS": "tv-f5e62db76a7d0aba.svg",
+  "513130.SS": "tv-79cc7410984c18e1.svg",
+  "513500.SS": "tv-f42603c889534501.svg",
+  "515030.SS": "tv-e0beb181272094d5.svg",
+  "515790.SS": "tv-79cc7410984c18e1.svg",
+  "516160.SS": "tv-95f28bac87bfa541.svg",
   "518880.SS": "tv-b9ac50aa51de661b.svg",
   "588000.SS": "tv-e0beb181272094d5.svg",
+  "600000.SS": "tv-34e76675803947f1.svg",
+  "600009.SS": "tv-3c4efc84fcda261c.svg",
+  "600010.SS": "tv-698c7da44f30bdf1.svg",
+  "600011.SS": "tv-c6a65f8aacb82338.svg",
+  "600016.SS": "tv-09603088d5a8d515.svg",
+  "600018.SS": "tv-92ae0d30ee055be7.svg",
+  "600019.SS": "tv-792bed103acf6ea5.svg",
+  "600025.SS": "tv-ed82d2c653c86d9e.svg",
+  "600026.SS": "tv-8df3720d538b3ae4.svg",
   "600028.SS": "tv-c5a02e3c1273ff91.svg",
   "600030.SS": "tv-ffd629d9231d2c2c.svg",
+  "600031.SS": "tv-d88b21bc523170f8.svg",
   "600036.SS": "tv-9c019d88abe260ac.svg",
+  "600048.SS": "tv-f32edf73ca3c5a95.svg",
   "600050.SS": "tv-babf836fbdcf7dba.svg",
+  "600060.SS": "tv-c0dbd48fae7d67fc.svg",
   "600089.SS": "tv-dab212de54529ed6.svg",
+  "600104.SS": "tv-14b546fec0dfc0a2.svg",
+  "600111.SS": "tv-166a0475545235ef.svg",
+  "600115.SS": "tv-8b815b6146fbc899.svg",
+  "600150.SS": "tv-a1d3f731a9ef5d9d.svg",
+  "600196.SS": "tv-4665f31f58ac3b8e.svg",
   "600276.SS": "tv-c65df9d4d40860fb.svg",
   "600309.SS": "tv-bdc577b780bb6fc9.svg",
+  "600346.SS": "tv-cc3a6c607b1c7f01.svg",
+  "600406.SS": "tv-0ad1cd5d1044bb17.svg",
+  "600436.SS": "tv-5d38e7abce419f9e.svg",
   "600519.SS": "tv-674a26fe81d114f4.svg",
+  "600570.SS": "tv-1b479035626dd276.svg",
+  "600585.SS": "tv-8d2381e8b671f41f.svg",
+  "600588.SS": "tv-cafb54b7c30b4176.svg",
+  "600600.SS": "tv-d1a3d6be8b92db53.svg",
+  "600690.SS": "tv-d4edd59158faf42d.svg",
+  "600745.SS": "tv-cb5a028085d065e4.svg",
+  "600760.SS": "tv-807cd54700773aee.svg",
+  "600795.SS": "tv-9256eb29c31e768e.svg",
+  "600809.SS": "tv-934345c0e963652b.svg",
+  "600886.SS": "tv-0070a4424f6be3e2.svg",
+  "600887.SS": "tv-58d76669e2f19b98.svg",
+  "600893.SS": "tv-5e3036fc1c152fa4.svg",
   "600900.SS": "tv-0c44581d651baefd.svg",
+  "600918.SS": "tv-98d2d29ae17c84ed.svg",
+  "600919.SS": "tv-07f14f410a58d232.svg",
+  "600926.SS": "tv-fce650b344d8bb70.svg",
   "600941.SS": "tv-778cda9efe089a5f.svg",
   "601012.SS": "tv-97edaae363dc4a7c.svg",
+  "601066.SS": "tv-4b42b21828be3ba8.svg",
   "601088.SS": "tv-a695e0b43d845c9b.svg",
+  "601111.SS": "tv-2bd86f21da92163b.svg",
+  "601127.SS": "tv-c6bd5752136ecb8c.svg",
+  "601138.SS": "tv-7de7d09df9bbcea5.svg",
+  "601155.SS": "tv-62760ec7090c834e.svg",
+  "601162.SS": "tv-61e300634063d21d.svg",
+  "601166.SS": "tv-2d7b7676e2a987b4.svg",
+  "601169.SS": "tv-2572cd1aa1949893.svg",
   "601288.SS": "tv-ee163588b5e1361a.svg",
   "601318.SS": "tv-2e8febceb89b8d02.svg",
+  "601390.SS": "tv-7ab71bdff2f0c966.svg",
   "601398.SS": "tv-dc9262abd932ea92.svg",
+  "601601.SS": "tv-e4d7560319bd0ef6.svg",
+  "601628.SS": "tv-9adbdad8a7130b7d.svg",
+  "601633.SS": "tv-239ddcea6a60bd06.svg",
+  "601658.SS": "tv-802fed305741a946.svg",
+  "601668.SS": "tv-e920846202abf13a.svg",
+  "601688.SS": "tv-79cc7410984c18e1.svg",
+  "601698.SS": "tv-c2dc7d1d9cd0da80.svg",
+  "601717.SS": "tv-8a69c64b2372ddcc.svg",
+  "601727.SS": "tv-24475693eccb141d.svg",
   "601728.SS": "tv-242ccab7f15e9df4.svg",
+  "601766.SS": "tv-755365768a024047.svg",
   "601857.SS": "tv-e5c416b13065e849.svg",
   "601899.SS": "tv-ae9ee8a33bc00280.svg",
+  "601919.SS": "tv-8df3720d538b3ae4.svg",
   "601939.SS": "tv-a9bd6961ce8362ee.svg",
+  "601985.SS": "tv-338d42579fc7209a.svg",
   "601988.SS": "tv-4081837f476ec5b0.svg",
+  "601991.SS": "tv-fd47d739e8fc2a4e.svg",
+  "601995.SS": "tv-b2a5cf4a45c93008.svg",
+  "601998.SS": "tv-6ad3571424ca255f.svg",
+  "603259.SS": "tv-000fd7ab0ddb2b92.svg",
+  "603260.SS": "tv-34e26bdb7f964e39.svg",
+  "603288.SS": "tv-86f02f39917c7905.svg",
+  "603501.SS": "tv-e8648271953fdd92.svg",
+  "603799.SS": "tv-064184e2835f340a.svg",
+  "603986.SS": "tv-25650ac655dbb88a.svg",
+  "6690.HK": "tv-d4edd59158faf42d.svg",
+  "688001.SS": "tv-f813179c672eeb52.svg",
+  "688008.SS": "tv-6d5f8a158b041d35.svg",
   "688012.SS": "tv-7707f95908ed1444.svg",
+  "688088.SS": "tv-0f700113a79a5ba7.svg",
+  "688111.SS": "tv-5abd07e7818a28a0.svg",
+  "688126.SS": "tv-4273ecafd7b7dac6.svg",
+  "688169.SS": "tv-d047226355780f57.svg",
+  "688187.SS": "tv-b4170e2f007d7fe2.svg",
   "688256.SS": "tv-4f068e0e2d61e5c6.svg",
+  "688271.SS": "tv-d996cc27341eec70.svg",
+  "688303.SS": "tv-807ef76f01df980b.svg",
+  "688347.SS": "tv-07da52f1a65543fb.svg",
+  "688363.SS": "tv-0ee06459e54d3efc.svg",
+  "688385.SS": "tv-7867910e11b44576.svg",
+  "688396.SS": "tv-a218bf1e1ba3f3b6.svg",
+  "688599.SS": "tv-6155707fc2039026.svg",
   "688981.SS": "tv-1b321ff6f323603f.svg",
+  "6969.HK": "tv-b997bfb308c87521.svg",
   "9618.HK": "tv-98f1cce8972156db.svg",
   "9626.HK": "tv-5acb7efa8ac5b65d.svg",
+  "9633.HK": "tv-1c595b84719024ca.svg",
   "9868.HK": "tv-6162efd3ae5eaf85.svg",
   "9888.HK": "tv-a89151ba4b5ac0f2.svg",
   "9988.HK": "tv-047364b9be67f665.svg",
@@ -125,6 +291,7 @@ export const SYMBOL_LOGOS={
   "AAVEUSDC": "tv-bdd6038dad8c1ebf.svg",
   "AAVEUSDT": "tv-bdd6038dad8c1ebf.svg",
   "ABBV": "tv-3ab2fef92c7c1d8d.svg",
+  "ABNB": "tv-ab7d0a36ecbe10c2.svg",
   "ACEUSDC": "tv-8132185a2fed5300.svg",
   "ACEUSDT": "tv-8132185a2fed5300.svg",
   "ACHUSDC": "tv-a42d04df3423b236.svg",
@@ -137,6 +304,7 @@ export const SYMBOL_LOGOS={
   "ADAUSDT": "tv-89a24571e654836e.svg",
   "ADBE": "tv-ee9021c84f33366b.svg",
   "ADBEBUSDT": "tv-ee9021c84f33366b.svg",
+  "ADI": "tv-e79b2c53b3e0c746.svg",
   "ADSK": "tv-320d597682ed208c.svg",
   "ADXUSDT": "tv-d5260cd61ac4c4f3.svg",
   "AEROUSDC": "tv-a2a80770cbe098a5.svg",
@@ -162,6 +330,7 @@ export const SYMBOL_LOGOS={
   "AMCBUSDT": "tv-ad1bcb32a55afac8.svg",
   "AMD": "tv-239161e2383d85f9.svg",
   "AMDBUSDT": "tv-239161e2383d85f9.svg",
+  "AMGN": "tv-48272715346d6e3b.svg",
   "AMPUSDT": "tv-43a96c8bcce45c16.svg",
   "AMZN": "tv-cbc62794911ff31b.svg",
   "AMZNBUSDT": "tv-cbc62794911ff31b.svg",
@@ -342,6 +511,7 @@ export const SYMBOL_LOGOS={
   "BINANCE:B2USDT": "tv-9672395b28ca81d9.svg",
   "BINANCE:BABAUSDT": "tv-047364b9be67f665.svg",
   "BINANCE:BABYUSDT": "tv-d9f6b356c136d298.svg",
+  "BINANCE:BACUSDT": "tv-8b0f33a33308ff1a.svg",
   "BINANCE:BANANAS31USDT": "tv-04737e3916e02729.svg",
   "BINANCE:BANANAUSDT": "tv-154d7af3cc5f0573.svg",
   "BINANCE:BANDUSDT": "tv-211766b1540ef04d.svg",
@@ -401,6 +571,7 @@ export const SYMBOL_LOGOS={
   "BINANCE:CATUSDT": "tv-baffdf37aa5d3961.svg",
   "BINANCE:CBRSUSDT": "tv-e6bfde1a8652b81b.svg",
   "BINANCE:CCUSDT": "tv-ed3abad55658acd9.svg",
+  "BINANCE:CEGUSDT": "tv-9ad3bc62e1136690.svg",
   "BINANCE:CELOUSDT": "tv-aa28aef04d04b049.svg",
   "BINANCE:CELRUSDT": "tv-3b25bd94c3f27f2c.svg",
   "BINANCE:CETUSUSDT": "tv-e7d3dc52683f9cad.svg",
@@ -560,6 +731,7 @@ export const SYMBOL_LOGOS={
   "BINANCE:HYPERUSDT": "tv-852fc175117956e7.svg",
   "BINANCE:HYPEUSDT": "tv-912fdf99f509ca7c.svg",
   "BINANCE:HYUNDAIUSDT": "tv-ac85892205b92e8c.svg",
+  "BINANCE:IBKRUSDT": "tv-0858248aa9ecc169.svg",
   "BINANCE:IBMUSDT": "tv-2d3c8126a3e5b254.svg",
   "BINANCE:ICNTUSDT": "tv-679808ecd591ed5b.svg",
   "BINANCE:ICPUSDT": "tv-1b2352103347d5e9.svg",
@@ -641,6 +813,7 @@ export const SYMBOL_LOGOS={
   "BINANCE:MAVUSDT": "tv-425a77ba7f45bf9c.svg",
   "BINANCE:MCDUSDT": "tv-d944bfb18e1258bf.svg",
   "BINANCE:MDBUSDT": "tv-1cc9a79bdaf09793.svg",
+  "BINANCE:MDTUSDT": "tv-ee0ca20290ec4a3e.svg",
   "BINANCE:MEGAUSDT": "tv-f8327411a5cc9e5c.svg",
   "BINANCE:MEITUANUSDT": "tv-db36e7bd45191ce4.svg",
   "BINANCE:MELANIAUSDT": "tv-72957f428eca36db.svg",
@@ -791,7 +964,7 @@ export const SYMBOL_LOGOS={
   "BINANCE:SANTOSUSDT": "tv-535217ad6708f829.svg",
   "BINANCE:SAPIENUSDT": "tv-9fc593157a8b9dcf.svg",
   "BINANCE:SCRUSDT": "tv-b2cbdfa0533a738a.svg",
-  "BINANCE:SECZUSDT": "bn-77fb1132c9e27b40.png",
+  "BINANCE:SECZUSDT": "tv-84d0bbf085e24e3f.svg",
   "BINANCE:SEIUSDT": "tv-5851e5a949fadcc6.svg",
   "BINANCE:SENTUSDT": "tv-223f5595e0c505e9.svg",
   "BINANCE:SFPUSDT": "tv-db47c48a22b8d459.svg",
@@ -905,6 +1078,7 @@ export const SYMBOL_LOGOS={
   "BINANCE:URNMUSDT": "tv-c04b81b9a456763d.svg",
   "BINANCE:USARUSDT": "tv-3d3693d5d0b51d84.svg",
   "BINANCE:USDCUSDT": "tv-42f8a0398f362201.svg",
+  "BINANCE:USDEXUSDT": "tv-4dd7d88ab718fcbb.svg",
   "BINANCE:USELESSUSDT": "tv-d0ece78083df5688.svg",
   "BINANCE:USTCUSDT": "tv-f6af63942b516c01.svg",
   "BINANCE:USUALUSDT": "tv-806e2672116c8c88.svg",
@@ -972,11 +1146,13 @@ export const SYMBOL_LOGOS={
   "BINANCE:ZSUSDT": "tv-b1b40dcb8dfab37f.svg",
   "BIOUSDC": "tv-3d45eb306b3a36f2.svg",
   "BIOUSDT": "tv-3d45eb306b3a36f2.svg",
+  "BLK": "tv-7e6578c2e34b5313.svg",
   "BLURUSDC": "tv-7c685f18ab9ab7ed.svg",
   "BLURUSDT": "tv-7c685f18ab9ab7ed.svg",
   "BMNRBUSDT": "tv-92382bc866b47b88.svg",
   "BMTUSDC": "tv-500fe211feed602a.svg",
   "BMTUSDT": "tv-500fe211feed602a.svg",
+  "BMY": "tv-4001c3943cab8ea6.svg",
   "BNBFDUSD": "tv-d817c4aa389bea42.svg",
   "BNBUSDC": "tv-d817c4aa389bea42.svg",
   "BNBUSDT": "tv-d817c4aa389bea42.svg",
@@ -996,6 +1172,7 @@ export const SYMBOL_LOGOS={
   "BTCUSDC": "tv-a047fb608fc1eb36.svg",
   "BTCUSDT": "tv-a047fb608fc1eb36.svg",
   "BTTCUSDT": "tv-a81aab7d064b219f.svg",
+  "C": "tv-d1d760dba0da539c.svg",
   "C98USDT": "tv-316981e290ddf160.svg",
   "CAKEUSDC": "tv-6408b76de65c9508.svg",
   "CAKEUSDT": "tv-6408b76de65c9508.svg",
@@ -1022,6 +1199,7 @@ export const SYMBOL_LOGOS={
   "CITYUSDT": "tv-72211b5214108d55.svg",
   "CKBUSDC": "tv-0ff58b75ec4c0409.svg",
   "CKBUSDT": "tv-0ff58b75ec4c0409.svg",
+  "CMCSA": "tv-4ad259ee02094999.svg",
   "COHRBUSDT": "tv-e972546000b214f3.svg",
   "COIN": "tv-f80f21938e5248ec.svg",
   "COINBASE:BTCUSD": "tv-a047fb608fc1eb36.svg",
@@ -1058,6 +1236,7 @@ export const SYMBOL_LOGOS={
   "DASHUSDC": "tv-889f0f098d748b28.svg",
   "DASHUSDT": "tv-889f0f098d748b28.svg",
   "DCRUSDT": "tv-7cc99930616a6cff.svg",
+  "DDOG": "tv-4d8bd97f03109ac1.svg",
   "DELL": "tv-d0e2ece166bdef23.svg",
   "DELLBUSDT": "tv-d0e2ece166bdef23.svg",
   "DEXEUSDT": "tv-74d489e2c1fabb93.svg",
@@ -1082,10 +1261,12 @@ export const SYMBOL_LOGOS={
   "DYDXUSDT": "tv-e62bdeeeb6227614.svg",
   "DYMUSDC": "tv-6d92972e420dcea3.svg",
   "DYMUSDT": "tv-6d92972e420dcea3.svg",
+  "EA": "tv-603390213e82d8b9.svg",
   "EDENUSDC": "tv-f25ef1fd8a3bdfaf.svg",
   "EDENUSDT": "tv-f25ef1fd8a3bdfaf.svg",
   "EDUUSDT": "tv-05067d93d132b351.svg",
   "EEM": "tv-d98c1c698e95339d.svg",
+  "EFA": "tv-d98c1c698e95339d.svg",
   "EGLDUSDC": "tv-6d4490c0e11409ad.svg",
   "EGLDUSDT": "tv-6d4490c0e11409ad.svg",
   "EIGENFDUSD": "tv-00c60ecc5d539214.svg",
@@ -1121,8 +1302,10 @@ export const SYMBOL_LOGOS={
   "EURUSDC": "tv-97c262491d5c6a01.svg",
   "EURUSDT": "tv-97c262491d5c6a01.svg",
   "EWYBUSDT": "tv-d98c1c698e95339d.svg",
+  "F": "tv-b2808c947ea04c19.svg",
   "FDUSDUSDC": "tv-61c696efa1027533.svg",
   "FDUSDUSDT": "tv-61c696efa1027533.svg",
+  "FDX": "tv-3ee49785593999ce.svg",
   "FETUSDC": "tv-c990311be8ced984.svg",
   "FETUSDT": "tv-c990311be8ced984.svg",
   "FFFDUSD": "tv-026ca4c76bffbd28.svg",
@@ -1154,12 +1337,16 @@ export const SYMBOL_LOGOS={
   "GE": "tv-f1247d82a073f5d3.svg",
   "GENIUSUSDC": "tv-40ef3ba6ff9a08be.svg",
   "GENIUSUSDT": "tv-40ef3ba6ff9a08be.svg",
+  "GEV": "tv-21b6fb6672954796.svg",
+  "GFS": "tv-47679f81beb4cebd.svg",
   "GIGGLEUSDC": "tv-58549496565e43b3.svg",
   "GIGGLEUSDT": "tv-58549496565e43b3.svg",
+  "GILD": "tv-c36fc238215317c7.svg",
   "GLD": "tv-e7f214c6cde7c548.svg",
   "GLMRUSDT": "tv-5f8cb47dd730572e.svg",
   "GLMUSDT": "tv-0bb13af63a704f01.svg",
   "GLWBUSDT": "tv-7c3cc56409a93bb7.svg",
+  "GM": "tv-a87371aa461d98fb.svg",
   "GMEBUSDT": "tv-29d242f5a9838303.svg",
   "GMTUSDC": "tv-e4c7176b5315280a.svg",
   "GMTUSDT": "tv-e4c7176b5315280a.svg",
@@ -1171,6 +1358,7 @@ export const SYMBOL_LOGOS={
   "GPROBUSDT": "tv-020035aaf306b9ae.svg",
   "GPSUSDC": "tv-59d0f9cd5ce0ef95.svg",
   "GPSUSDT": "tv-59d0f9cd5ce0ef95.svg",
+  "GRAB": "tv-234afbd5f044f363.svg",
   "GRAMFDUSD": "tv-d04e3aba1029c24d.svg",
   "GRAMUSDC": "tv-d04e3aba1029c24d.svg",
   "GRAMUSDT": "tv-d04e3aba1029c24d.svg",
@@ -1202,12 +1390,14 @@ export const SYMBOL_LOGOS={
   "HOODBUSDT": "tv-5815755fc6efaccd.svg",
   "HOTUSDT": "tv-e4b793c9e4f39d46.svg",
   "HPEBUSDT": "tv-fb71115da18e61cc.svg",
+  "HPQ": "tv-93969d193161ae6f.svg",
   "HUMAUSDT": "tv-d636d8f3e597d331.svg",
   "HYG": "tv-d98c1c698e95339d.svg",
   "HYPERUSDC": "tv-852fc175117956e7.svg",
   "HYPERUSDT": "tv-852fc175117956e7.svg",
   "HYPEUSDC": "tv-912fdf99f509ca7c.svg",
   "HYPEUSDT": "tv-912fdf99f509ca7c.svg",
+  "IBIT": "tv-d98c1c698e95339d.svg",
   "IBM": "tv-2d3c8126a3e5b254.svg",
   "IBMBUSDT": "tv-2d3c8126a3e5b254.svg",
   "ICPUSDC": "tv-1b2352103347d5e9.svg",
@@ -1265,6 +1455,7 @@ export const SYMBOL_LOGOS={
   "KMNOUSDT": "tv-51ef909c5f1ebd12.svg",
   "KNCUSDT": "tv-4ae6817abb76f488.svg",
   "KO": "tv-e357fc9a6a65dc31.svg",
+  "KORU": "tv-3afc36dac4ad0aa3.svg",
   "KORUBUSDT": "tv-3afc36dac4ad0aa3.svg",
   "KRAKEN:ADA/USD": "tv-89a24571e654836e.svg",
   "KRAKEN:BTC/USD": "tv-a047fb608fc1eb36.svg",
@@ -1280,6 +1471,7 @@ export const SYMBOL_LOGOS={
   "LAYERUSDT": "tv-88bdc080052083a6.svg",
   "LAZIOUSDT": "tv-d95e2f8a2663e9ed.svg",
   "LDOFDUSD": "tv-c83c7c2d2f6c9423.svg",
+  "LDOS": "tv-76ae1cabb0cd8cb4.svg",
   "LDOUSDC": "tv-c83c7c2d2f6c9423.svg",
   "LDOUSDT": "tv-c83c7c2d2f6c9423.svg",
   "LINEAUSDC": "tv-3a7617f259181080.svg",
@@ -1293,6 +1485,7 @@ export const SYMBOL_LOGOS={
   "LITEBUSDT": "tv-4f3468759fa5d777.svg",
   "LLY": "tv-c7cd817806926008.svg",
   "LLYBUSDT": "tv-c7cd817806926008.svg",
+  "LMT": "tv-cfc20570608821a6.svg",
   "LPTUSDT": "tv-2a88eb20fe8b078b.svg",
   "LQTYUSDT": "tv-e64f13f46b367ad2.svg",
   "LRCX": "tv-dc0768791b04c5c0.svg",
@@ -1318,6 +1511,7 @@ export const SYMBOL_LOGOS={
   "MAVUSDT": "tv-425a77ba7f45bf9c.svg",
   "MBLUSDT": "tv-3dc5c7a8d2ce2c96.svg",
   "MCD": "tv-d944bfb18e1258bf.svg",
+  "MDB": "tv-1cc9a79bdaf09793.svg",
   "MDBBUSDT": "tv-1cc9a79bdaf09793.svg",
   "MEGAUSDC": "tv-f8327411a5cc9e5c.svg",
   "MEGAUSDT": "tv-f8327411a5cc9e5c.svg",
@@ -1337,12 +1531,16 @@ export const SYMBOL_LOGOS={
   "MITOUSDT": "tv-224e8d689fa84e5d.svg",
   "MMTUSDC": "tv-28db965a9d7e9703.svg",
   "MMTUSDT": "tv-28db965a9d7e9703.svg",
+  "MO": "tv-1c53836ac2d9482c.svg",
   "MORPHOUSDC": "tv-3aca3c2b37d9c250.svg",
   "MORPHOUSDT": "tv-3aca3c2b37d9c250.svg",
   "MOVEUSDT": "tv-4cdf47dda2e724af.svg",
   "MOVRUSDT": "tv-ea5b21769e604a88.svg",
+  "MRK": "tv-89266809900f03b5.svg",
   "MRNABUSDT": "tv-7896029033d4ba21.svg",
+  "MRVL": "tv-aa0d76b5eb4f67c7.svg",
   "MRVLBUSDT": "tv-aa0d76b5eb4f67c7.svg",
+  "MS": "tv-9a25b545df712a40.svg",
   "MSFT": "tv-9fbf261b62c1d7c0.svg",
   "MSFTBUSDT": "tv-9fbf261b62c1d7c0.svg",
   "MSTR": "tv-f349ddaa320e3ffc.svg",
@@ -1361,6 +1559,7 @@ export const SYMBOL_LOGOS={
   "NEIROUSDT": "tv-0bd54b0737dce64a.svg",
   "NEOUSDC": "tv-ac09d5479dccfc9c.svg",
   "NEOUSDT": "tv-ac09d5479dccfc9c.svg",
+  "NET": "tv-ccd29ae11a3732fa.svg",
   "NEWTUSDC": "tv-00422182d497ecc6.svg",
   "NEWTUSDT": "tv-00422182d497ecc6.svg",
   "NEXOUSDT": "tv-62717fb903fec80e.svg",
@@ -1373,6 +1572,7 @@ export const SYMBOL_LOGOS={
   "NIO": "tv-e9b67bdfb6ae6a2e.svg",
   "NKE": "tv-5dd95c98aff2e783.svg",
   "NMRUSDT": "tv-dd86bc0e54630446.svg",
+  "NOC": "tv-71bc4cb33c9495e1.svg",
   "NOKBUSDT": "tv-2ab6d53e717a0e0d.svg",
   "NOMUSDC": "tv-0e703dcd43155ac0.svg",
   "NOMUSDT": "tv-0e703dcd43155ac0.svg",
@@ -1383,8 +1583,10 @@ export const SYMBOL_LOGOS={
   "NVDABUSDT": "tv-8d4321d936320802.svg",
   "NXPCUSDC": "tv-09891ae1d3699625.svg",
   "NXPCUSDT": "tv-09891ae1d3699625.svg",
+  "NXPI": "tv-a92d2026dfa14fa6.svg",
   "OGNUSDT": "tv-50e0614220ce3b5d.svg",
   "OGUSDT": "tv-7e0c872ce8171752.svg",
+  "OKLO": "tv-386fcda3d2f4b4a8.svg",
   "OKX:AVAX-USDT": "tv-88d8a2de8e0135bd.svg",
   "OKX:DOT-USDT": "tv-27ef58b53f93612f.svg",
   "OKX:LINK-USDT": "tv-1468e3503766d8b1.svg",
@@ -1393,6 +1595,7 @@ export const SYMBOL_LOGOS={
   "OKX:PEPE-USDT": "tv-bac74e2f2472b264.svg",
   "OKX:SUI-USDT": "tv-d29e1528f51caebe.svg",
   "OKX:TON-USDT": "bn-ec55ce52b0c7b101.png",
+  "ON": "tv-af2b8d83dc0a4258.svg",
   "ONDOUSDC": "tv-f1fc4017605955db.svg",
   "ONDOUSDT": "tv-f1fc4017605955db.svg",
   "ONEUSDT": "tv-5db6b66a2cf11247.svg",
@@ -1434,14 +1637,18 @@ export const SYMBOL_LOGOS={
   "PEPEUSDC": "tv-bac74e2f2472b264.svg",
   "PEPEUSDT": "tv-bac74e2f2472b264.svg",
   "PFE": "tv-69d9f7657d4a7ec0.svg",
+  "PFF": "tv-d98c1c698e95339d.svg",
+  "PGR": "tv-5fe6639945bb0f61.svg",
   "PHAUSDC": "tv-c1bf503479ceea3d.svg",
   "PHAUSDT": "tv-c1bf503479ceea3d.svg",
   "PIXELUSDC": "tv-8f799e967558ebda.svg",
   "PIXELUSDT": "tv-8f799e967558ebda.svg",
+  "PLD": "tv-9a6719feb2bd39db.svg",
   "PLTR": "tv-c21b962e71f1969d.svg",
   "PLTRBUSDT": "tv-c21b962e71f1969d.svg",
   "PLUMEUSDC": "tv-af711427bd8b29a6.svg",
   "PLUMEUSDT": "tv-af711427bd8b29a6.svg",
+  "PM": "tv-c696e911d6efcef0.svg",
   "PNUTUSDC": "tv-ede85fae5dd1a6a8.svg",
   "PNUTUSDT": "tv-ede85fae5dd1a6a8.svg",
   "POLFDUSD": "tv-ba01f70d72527745.svg",
@@ -1470,6 +1677,7 @@ export const SYMBOL_LOGOS={
   "QNTUSDT": "tv-1ceb37685dca9807.svg",
   "QQQ": "tv-f4a027b5216940ae.svg",
   "QQQBUSDT": "tv-f4a027b5216940ae.svg",
+  "QQQM": "tv-f4a027b5216940ae.svg",
   "QTUMUSDT": "tv-843864d759f767e5.svg",
   "QUICKUSDT": "tv-27c25ff211ccaa6d.svg",
   "RADUSDT": "tv-e9dc3b2b1d2dc91a.svg",
@@ -1477,6 +1685,7 @@ export const SYMBOL_LOGOS={
   "RAREUSDT": "tv-2892db83ad3a045e.svg",
   "RAYUSDC": "tv-de7f6aa01f1f7deb.svg",
   "RAYUSDT": "tv-de7f6aa01f1f7deb.svg",
+  "RBLX": "tv-d36e5a1a7a3c45ce.svg",
   "RDDTBUSDT": "tv-2e183f2a7a70de1c.svg",
   "REDUSDC": "tv-e90640f010bc9fd8.svg",
   "REDUSDT": "tv-e90640f010bc9fd8.svg",
@@ -1490,6 +1699,7 @@ export const SYMBOL_LOGOS={
   "REZUSDC": "tv-e3cc393f74d4104b.svg",
   "REZUSDT": "tv-e3cc393f74d4104b.svg",
   "RIFUSDT": "tv-a6dd74bd97247424.svg",
+  "RIVN": "tv-c7ad2ac22b4500bd.svg",
   "RKLBBUSDT": "tv-149a649cef0cd708.svg",
   "RLCUSDT": "tv-5bcc1fd9634a936a.svg",
   "RLUSDUSDT": "tv-fc1e46e7da99462e.svg",
@@ -1501,6 +1711,7 @@ export const SYMBOL_LOGOS={
   "RPLUSDT": "tv-a707aea4850122ca.svg",
   "RSRUSDC": "tv-e7e42744dd726d0a.svg",
   "RSRUSDT": "tv-e7e42744dd726d0a.svg",
+  "RTX": "tv-b426df21b43a09fa.svg",
   "RUNEUSDC": "tv-ffae9254e241e1e5.svg",
   "RUNEUSDT": "tv-ffae9254e241e1e5.svg",
   "RVNUSDT": "tv-d07b8ac6badf748b.svg",
@@ -1515,9 +1726,11 @@ export const SYMBOL_LOGOS={
   "SAPIENUSDC": "tv-9fc593157a8b9dcf.svg",
   "SAPIENUSDT": "tv-9fc593157a8b9dcf.svg",
   "SBUX": "tv-b21492b15d85500e.svg",
+  "SCHD": "tv-a929c5789c0b2460.svg",
+  "SCHW": "tv-a929c5789c0b2460.svg",
   "SCRUSDT": "tv-b2cbdfa0533a738a.svg",
   "SCUSDT": "tv-d0d488f6ac84153f.svg",
-  "SECZBUSDT": "bn-77fb1132c9e27b40.png",
+  "SECZBUSDT": "tv-84d0bbf085e24e3f.svg",
   "SEIUSDC": "tv-5851e5a949fadcc6.svg",
   "SEIUSDT": "tv-5851e5a949fadcc6.svg",
   "SENTUSDC": "tv-223f5595e0c505e9.svg",
@@ -1529,6 +1742,7 @@ export const SYMBOL_LOGOS={
   "SHIBFDUSD": "tv-4825c2a54c58c4a2.svg",
   "SHIBUSDC": "tv-4825c2a54c58c4a2.svg",
   "SHIBUSDT": "tv-4825c2a54c58c4a2.svg",
+  "SHOP": "tv-8a72266588ef612e.svg",
   "SIGNUSDC": "tv-1802ffe02a4ee3e3.svg",
   "SIGNUSDT": "tv-1802ffe02a4ee3e3.svg",
   "SKHYBUSDT": "tv-d7bb53b243496ecb.svg",
@@ -1537,6 +1751,7 @@ export const SYMBOL_LOGOS={
   "SKYUSDT": "tv-2c9e04e5b6001e20.svg",
   "SLPUSDT": "tv-378105c30eb40199.svg",
   "SLV": "tv-d98c1c698e95339d.svg",
+  "SMCI": "tv-e20e6ff8203615e3.svg",
   "SMCIBUSDT": "tv-e20e6ff8203615e3.svg",
   "SMH": "tv-2d99dfd097224dae.svg",
   "SMHBUSDT": "tv-2d99dfd097224dae.svg",
@@ -1557,6 +1772,7 @@ export const SYMBOL_LOGOS={
   "SOMIUSDT": "tv-806a04a5510965e3.svg",
   "SOPHUSDC": "tv-f25db013cb654a74.svg",
   "SOPHUSDT": "tv-f25db013cb654a74.svg",
+  "SOXL": "tv-3afc36dac4ad0aa3.svg",
   "SOXLBUSDT": "tv-3afc36dac4ad0aa3.svg",
   "SOXSBUSDT": "tv-3afc36dac4ad0aa3.svg",
   "SOXX": "tv-d98c1c698e95339d.svg",
@@ -1593,9 +1809,11 @@ export const SYMBOL_LOGOS={
   "SYNUSDT": "tv-eb57031d150c2ac3.svg",
   "SYRUPUSDC": "tv-2695916c774e66ba.svg",
   "SYRUPUSDT": "tv-2695916c774e66ba.svg",
+  "T": "tv-51b3f07ea85431cc.svg",
   "TAOFDUSD": "tv-eeb3402e00615776.svg",
   "TAOUSDC": "tv-eeb3402e00615776.svg",
   "TAOUSDT": "tv-eeb3402e00615776.svg",
+  "TER": "tv-c6af3445a9ae91f3.svg",
   "TFUELUSDT": "tv-626a3dc49efe7db7.svg",
   "THETAUSDC": "tv-5ce8a14db0abd361.svg",
   "THETAUSDT": "tv-5ce8a14db0abd361.svg",
@@ -1627,6 +1845,7 @@ export const SYMBOL_LOGOS={
   "TSMBUSDT": "tv-d34074777ba83552.svg",
   "TSTUSDC": "tv-7fc2dff36a39a713.svg",
   "TSTUSDT": "tv-7fc2dff36a39a713.svg",
+  "TTWO": "tv-fbc7219bbf70c08c.svg",
   "TURBOUSDC": "tv-fd741c4256a31b24.svg",
   "TURBOUSDT": "tv-fd741c4256a31b24.svg",
   "TURTLEUSDT": "tv-f69ab25e4e0a9503.svg",
@@ -1634,19 +1853,50 @@ export const SYMBOL_LOGOS={
   "TUSDUSDT": "tv-d594914d85f2c34b.svg",
   "TUTUSDC": "tv-8bab2e294baa063a.svg",
   "TUTUSDT": "tv-8bab2e294baa063a.svg",
+  "TV:BINANCE:BEUSDT.P": "tv-9347802a09581dc5.svg",
+  "TV:BINANCE:BNBUSDT": "tv-d817c4aa389bea42.svg",
+  "TV:BINANCE:DOGEUSDT": "tv-a58f45cbf345e123.svg",
+  "TV:BINANCE:DRAMUSDT.P": "tv-ff9b7b9f8c501ab1.svg",
+  "TV:BINANCE:ETHUSDT": "tv-87ec973cd4adfeba.svg",
+  "TV:BINANCE:HYPEUSDT.P": "tv-912fdf99f509ca7c.svg",
+  "TV:BINANCE:INTCUSDT.P": "tv-96eebba49dbbf422.svg",
+  "TV:BINANCE:MUUSDT.P": "tv-84a01998ba34b503.svg",
+  "TV:BINANCE:SKHYNIXUSDT.P": "tv-d7bb53b243496ecb.svg",
+  "TV:BINANCE:SNDKUSDT.P": "tv-15a0f0ae99d5c15c.svg",
+  "TV:BINANCE:SOLUSDT": "tv-f7aa38fb55082027.svg",
+  "TV:BINANCE:SPCXUSDT.P": "tv-e78bdebae031095b.svg",
+  "TV:BINANCE:XRPUSDT": "tv-024b9fdc5e667917.svg",
+  "TV:BINANCE:ZECUSDT": "tv-4835ebd591502f02.svg",
+  "TV:CBOE:VIX": "tv-f2df797d503bdf95.svg",
+  "TV:COINBASE:BTCUSD": "tv-a047fb608fc1eb36.svg",
+  "TV:COUNTRY:CN": "tv-10460f3741c3aa8f.svg",
+  "TV:COUNTRY:JP": "tv-9079657935d3b46a.svg",
+  "TV:COUNTRY:US": "tv-41c875f9d021e95e.svg",
+  "TV:IG:NASDAQ": "tv-7c696835206407a7.svg",
+  "TV:NASDAQ:TSLA": "tv-7358bd4ec877e1b6.svg",
+  "TV:PYTH:XAUUSD": "tv-3b9194ee77a25e4e.svg",
+  "TV:TVC:DXY": "tv-89c0303077b60dba.svg",
+  "TV:TVC:GOLD": "tv-3b9194ee77a25e4e.svg",
+  "TV:TVC:SILVER": "tv-b9729706bc504a7d.svg",
+  "TV:TVC:US30": "tv-41c875f9d021e95e.svg",
+  "TV:TVC:USOIL": "tv-fe52ad63a114c5eb.svg",
+  "TWLO": "tv-89d01c9ba73cb5c4.svg",
   "TWTUSDC": "tv-f88525b2e5cb14d6.svg",
   "TWTUSDT": "tv-f88525b2e5cb14d6.svg",
   "TXN": "tv-81e6743560b1d146.svg",
+  "U": "tv-a5790b06f63b7c16.svg",
+  "UBER": "tv-74c860f63661b29c.svg",
   "UMAUSDC": "tv-c92dbbbf2ca9f940.svg",
   "UMAUSDT": "tv-c92dbbbf2ca9f940.svg",
   "UNH": "tv-5e9ceb28244d0645.svg",
   "UNIUSDC": "tv-474c9bc85556ecd7.svg",
   "UNIUSDT": "tv-474c9bc85556ecd7.svg",
+  "UPS": "tv-bbc479946a049036.svg",
   "USARBUSDT": "tv-3d3693d5d0b51d84.svg",
   "USD1USDC": "tv-29bbc2725994c2a7.svg",
   "USD1USDT": "tv-29bbc2725994c2a7.svg",
   "USDCUSDT": "tv-42f8a0398f362201.svg",
-  "USDEBUSDT": "bn-e6775bc7de418785.png",
+  "USDEBUSDT": "tv-4dd7d88ab718fcbb.svg",
   "USDEUSDC": "tv-ffcdd1b187ad7a6d.svg",
   "USDEUSDT": "tv-ffcdd1b187ad7a6d.svg",
   "USDSUSDT": "tv-cf93e42613dbfb3f.svg",
@@ -1661,11 +1911,14 @@ export const SYMBOL_LOGOS={
   "VELODROMEUSDT": "tv-6b1bcb8d123554eb.svg",
   "VETUSDC": "tv-4c33f7428101ebf6.svg",
   "VETUSDT": "tv-4c33f7428101ebf6.svg",
+  "VIG": "tv-6a62362c11e91c9f.svg",
   "VIRTUALUSDC": "tv-3386ef965871a6d3.svg",
   "VIRTUALUSDT": "tv-3386ef965871a6d3.svg",
   "VOO": "tv-6a62362c11e91c9f.svg",
   "VTHOUSDT": "tv-8543bc669ca37ef4.svg",
   "VTI": "tv-6a62362c11e91c9f.svg",
+  "VUG": "tv-6a62362c11e91c9f.svg",
+  "VZ": "tv-aacca8bcb37aefa0.svg",
   "WALUSDC": "tv-4c395625afddbded.svg",
   "WALUSDT": "tv-4c395625afddbded.svg",
   "WAXPUSDT": "tv-243c909aa569dc59.svg",
@@ -1676,6 +1929,7 @@ export const SYMBOL_LOGOS={
   "WDC": "tv-e733d10ccf481d4a.svg",
   "WDCBUSDT": "tv-e733d10ccf481d4a.svg",
   "WENBUSDT": "tv-9b0968e27479953c.svg",
+  "WFC": "tv-f8e2592ba653d41d.svg",
   "WIFUSDC": "tv-f66bd0eb966bab6b.svg",
   "WIFUSDT": "tv-f66bd0eb966bab6b.svg",
   "WINUSDT": "tv-ca44b32e457f6274.svg",
@@ -1694,10 +1948,15 @@ export const SYMBOL_LOGOS={
   "XECUSDT": "tv-e816623f3ce66ad1.svg",
   "XLE": "tv-e7f214c6cde7c548.svg",
   "XLF": "tv-e7f214c6cde7c548.svg",
+  "XLI": "tv-e7f214c6cde7c548.svg",
   "XLK": "tv-e7f214c6cde7c548.svg",
   "XLMUSDC": "tv-86afe9d5fcc4b6ab.svg",
   "XLMUSDT": "tv-86afe9d5fcc4b6ab.svg",
+  "XLRE": "tv-e7f214c6cde7c548.svg",
+  "XLU": "tv-e7f214c6cde7c548.svg",
   "XLV": "tv-e7f214c6cde7c548.svg",
+  "XLY": "tv-e7f214c6cde7c548.svg",
+  "XME": "tv-e7f214c6cde7c548.svg",
   "XNOUSDT": "tv-ad00726a46c9dd97.svg",
   "XOM": "tv-6919ef3b7ee71565.svg",
   "XPEV": "tv-6162efd3ae5eaf85.svg",
@@ -1736,7 +1995,8 @@ export const SYMBOL_LOGOS={
   "ZROFDUSD": "tv-57d6b487ebf86fcc.svg",
   "ZROUSDC": "tv-57d6b487ebf86fcc.svg",
   "ZROUSDT": "tv-57d6b487ebf86fcc.svg",
-  "ZRXUSDT": "tv-80db457f0a0051b4.svg"
+  "ZRXUSDT": "tv-80db457f0a0051b4.svg",
+  "ZS": "tv-b1b40dcb8dfab37f.svg"
 };
 export const SYMBOL_IDENTITIES={
   "^AXJO": {
@@ -1744,6 +2004,12 @@ export const SYMBOL_IDENTITIES={
     "market": "indices",
     "type": "index",
     "currency": "AUD"
+  },
+  "^BSESN": {
+    "name": "印度孟买 SENSEX 指数",
+    "market": "indices",
+    "type": "index",
+    "currency": "INR"
   },
   "^DJI": {
     "name": "道琼斯工业指数 Dow Jones",
@@ -1787,11 +2053,23 @@ export const SYMBOL_IDENTITIES={
     "type": "index",
     "currency": "HKD"
   },
+  "^HSTE": {
+    "name": "恒生科技指数 Hang Seng TECH",
+    "market": "indices",
+    "type": "index",
+    "currency": "HKD"
+  },
   "^IXIC": {
     "name": "纳斯达克综合指数 Nasdaq",
     "market": "indices",
     "type": "index",
     "currency": "USD"
+  },
+  "^JKSE": {
+    "name": "印尼雅加达综合指数",
+    "market": "indices",
+    "type": "index",
+    "currency": "IDR"
   },
   "^KS11": {
     "name": "韩国综合指数 KOSPI",
@@ -1805,11 +2083,53 @@ export const SYMBOL_IDENTITIES={
     "type": "index",
     "currency": "JPY"
   },
+  "^NBI": {
+    "name": "纳斯达克生物技术指数",
+    "market": "indices",
+    "type": "index",
+    "currency": "USD"
+  },
   "^NDX": {
     "name": "纳斯达克 100 指数",
     "market": "indices",
     "type": "index",
     "currency": "USD"
+  },
+  "^NSEI": {
+    "name": "印度 Nifty 50 指数",
+    "market": "indices",
+    "type": "index",
+    "currency": "INR"
+  },
+  "^NYA": {
+    "name": "纽约证券交易所综合指数 NYSE Composite",
+    "market": "indices",
+    "type": "index",
+    "currency": "USD"
+  },
+  "^SOX": {
+    "name": "费城半导体指数 SOX",
+    "market": "indices",
+    "type": "index",
+    "currency": "USD"
+  },
+  "^SSMI": {
+    "name": "瑞士市场指数 SMI",
+    "market": "indices",
+    "type": "index",
+    "currency": "CHF"
+  },
+  "^STI": {
+    "name": "新加坡海峡时报指数",
+    "market": "indices",
+    "type": "index",
+    "currency": "SGD"
+  },
+  "^STOXX50E": {
+    "name": "欧洲斯托克 50 指数",
+    "market": "indices",
+    "type": "index",
+    "currency": "EUR"
   },
   "^TWII": {
     "name": "台湾加权指数",
@@ -1979,6 +2299,12 @@ export const SYMBOL_IDENTITIES={
     "type": "stock",
     "currency": "HKD"
   },
+  "0728.HK": {
+    "name": "中国电信",
+    "market": "hk",
+    "type": "stock",
+    "currency": "HKD"
+  },
   "0857.HK": {
     "name": "中国石油",
     "market": "hk",
@@ -2063,6 +2389,24 @@ export const SYMBOL_IDENTITIES={
     "type": "stock",
     "currency": "HKD"
   },
+  "1055.HK": {
+    "name": "中国中铁",
+    "market": "hk",
+    "type": "stock",
+    "currency": "HKD"
+  },
+  "1109.HK": {
+    "name": "华润置地",
+    "market": "hk",
+    "type": "stock",
+    "currency": "HKD"
+  },
+  "1113.HK": {
+    "name": "长实集团",
+    "market": "hk",
+    "type": "stock",
+    "currency": "HKD"
+  },
   "1211.HK": {
     "name": "比亚迪 BYD",
     "market": "hk",
@@ -2131,6 +2475,12 @@ export const SYMBOL_IDENTITIES={
   },
   "2015.HK": {
     "name": "理想汽车 Li Auto",
+    "market": "hk",
+    "type": "stock",
+    "currency": "HKD"
+  },
+  "2020.HK": {
+    "name": "安踏体育",
     "market": "hk",
     "type": "stock",
     "currency": "HKD"
@@ -2417,6 +2767,12 @@ export const SYMBOL_IDENTITIES={
     "type": "stock",
     "currency": "CNY"
   },
+  "6690.HK": {
+    "name": "海尔智家",
+    "market": "hk",
+    "type": "stock",
+    "currency": "HKD"
+  },
   "688012.SS": {
     "name": "中微公司",
     "market": "cn",
@@ -2435,6 +2791,12 @@ export const SYMBOL_IDENTITIES={
     "type": "stock",
     "currency": "CNY"
   },
+  "6969.HK": {
+    "name": "思摩尔国际",
+    "market": "hk",
+    "type": "stock",
+    "currency": "HKD"
+  },
   "9618.HK": {
     "name": "京东集团 JD.com",
     "market": "hk",
@@ -2443,6 +2805,12 @@ export const SYMBOL_IDENTITIES={
   },
   "9626.HK": {
     "name": "哔哩哔哩 Bilibili",
+    "market": "hk",
+    "type": "stock",
+    "currency": "HKD"
+  },
+  "9633.HK": {
+    "name": "农夫山泉",
     "market": "hk",
     "type": "stock",
     "currency": "HKD"
@@ -2507,6 +2875,12 @@ export const SYMBOL_IDENTITIES={
   },
   "ABBV": {
     "name": "艾伯维 AbbVie",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
+  "ABNB": {
+    "name": "爱彼迎 Airbnb",
     "market": "us",
     "type": "stock",
     "currency": "USD"
@@ -2584,6 +2958,12 @@ export const SYMBOL_IDENTITIES={
     "baseAsset": "ADBEB",
     "underlyingSymbol": "ADBE",
     "currency": "USDT"
+  },
+  "ADI": {
+    "name": "亚德诺 ADI",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "ADSK": {
     "name": "欧特克 Autodesk",
@@ -2744,6 +3124,12 @@ export const SYMBOL_IDENTITIES={
     "baseAsset": "AMDB",
     "underlyingSymbol": "AMD",
     "currency": "USDT"
+  },
+  "AMGN": {
+    "name": "安进 Amgen",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "AMPUSDT": {
     "name": "AMP / USDT",
@@ -2986,6 +3372,12 @@ export const SYMBOL_IDENTITIES={
     "market": "forex",
     "type": "forex",
     "currency": "JPY"
+  },
+  "AUDNZD=X": {
+    "name": "澳元 / 新西兰元 AUD/NZD",
+    "market": "forex",
+    "type": "forex",
+    "currency": "AUD"
   },
   "AUDUSD=X": {
     "name": "澳元 / 美元 AUD/USD",
@@ -3989,6 +4381,14 @@ export const SYMBOL_IDENTITIES={
     "baseAsset": "BABY",
     "currency": "USDT"
   },
+  "BINANCE:BACUSDT": {
+    "name": "美国银行 Bank of America USDT 美股永续",
+    "market": "us-binance",
+    "type": "perpetual",
+    "baseAsset": "BAC",
+    "underlyingSymbol": "BAC",
+    "currency": "USDT"
+  },
   "BINANCE:BANANAS31USDT": {
     "name": "BANANAS31 USDT 永续",
     "market": "crypto",
@@ -4357,6 +4757,14 @@ export const SYMBOL_IDENTITIES={
     "underlyingSymbol": "BYD",
     "currency": "USDT"
   },
+  "BINANCE:BZUSDT": {
+    "name": "BZ USDT 永续",
+    "market": "futures",
+    "type": "perpetual",
+    "baseAsset": "BZ",
+    "underlyingSymbol": "BZ",
+    "currency": "USDT"
+  },
   "BINANCE:C98USDT": {
     "name": "C98 USDT 永续",
     "market": "crypto",
@@ -4413,6 +4821,14 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "perpetual",
     "baseAsset": "CC",
+    "currency": "USDT"
+  },
+  "BINANCE:CEGUSDT": {
+    "name": "CEG USDT 美股永续",
+    "market": "us-binance",
+    "type": "perpetual",
+    "baseAsset": "CEG",
+    "underlyingSymbol": "CEG",
     "currency": "USDT"
   },
   "BINANCE:CELOUSDT": {
@@ -4514,6 +4930,14 @@ export const SYMBOL_IDENTITIES={
     "baseAsset": "CLO",
     "currency": "USDT"
   },
+  "BINANCE:CLUSDT": {
+    "name": "CL USDT 永续",
+    "market": "futures",
+    "type": "perpetual",
+    "baseAsset": "CL",
+    "underlyingSymbol": "CL",
+    "currency": "USDT"
+  },
   "BINANCE:COAIUSDT": {
     "name": "COAI USDT 永续",
     "market": "crypto",
@@ -4556,6 +4980,14 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "perpetual",
     "baseAsset": "COOKIE",
+    "currency": "USDT"
+  },
+  "BINANCE:COPPERUSDT": {
+    "name": "COPPER USDT 永续",
+    "market": "futures",
+    "type": "perpetual",
+    "baseAsset": "COPPER",
+    "underlyingSymbol": "COPPER",
     "currency": "USDT"
   },
   "BINANCE:COSTUSDT": {
@@ -4768,7 +5200,7 @@ export const SYMBOL_IDENTITIES={
     "currency": "USDT"
   },
   "BINANCE:DDOGUSDT": {
-    "name": "DDOG USDT 美股永续",
+    "name": "Datadog USDT 美股永续",
     "market": "us-binance",
     "type": "perpetual",
     "baseAsset": "DDOG",
@@ -4989,13 +5421,6 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "perpetual",
     "baseAsset": "ENS",
-    "currency": "USDT"
-  },
-  "BINANCE:EPICUSDT": {
-    "name": "EPIC USDT 永续",
-    "market": "crypto",
-    "type": "perpetual",
-    "baseAsset": "EPIC",
     "currency": "USDT"
   },
   "BINANCE:ERAUSDT": {
@@ -5620,6 +6045,14 @@ export const SYMBOL_IDENTITIES={
     "underlyingSymbol": "HYUNDAI",
     "currency": "USDT"
   },
+  "BINANCE:IBKRUSDT": {
+    "name": "IBKR USDT 美股永续",
+    "market": "us-binance",
+    "type": "perpetual",
+    "baseAsset": "IBKR",
+    "underlyingSymbol": "IBKR",
+    "currency": "USDT"
+  },
   "BINANCE:IBMUSDT": {
     "name": "国际商业机器 IBM USDT 美股永续",
     "market": "us-binance",
@@ -6200,11 +6633,19 @@ export const SYMBOL_IDENTITIES={
     "currency": "USDT"
   },
   "BINANCE:MDBUSDT": {
-    "name": "MDB USDT 美股永续",
+    "name": "MongoDB USDT 美股永续",
     "market": "us-binance",
     "type": "perpetual",
     "baseAsset": "MDB",
     "underlyingSymbol": "MDB",
+    "currency": "USDT"
+  },
+  "BINANCE:MDTUSDT": {
+    "name": "MDT USDT 美股永续",
+    "market": "us-binance",
+    "type": "perpetual",
+    "baseAsset": "MDT",
+    "underlyingSymbol": "MDT",
     "currency": "USDT"
   },
   "BINANCE:MEGAUSDT": {
@@ -6301,13 +6742,6 @@ export const SYMBOL_IDENTITIES={
     "baseAsset": "MIRA",
     "currency": "USDT"
   },
-  "BINANCE:MITOUSDT": {
-    "name": "MITO USDT 永续",
-    "market": "crypto",
-    "type": "perpetual",
-    "baseAsset": "MITO",
-    "currency": "USDT"
-  },
   "BINANCE:MMTUSDT": {
     "name": "MMT USDT 永续",
     "market": "crypto",
@@ -6374,7 +6808,7 @@ export const SYMBOL_IDENTITIES={
     "currency": "USDT"
   },
   "BINANCE:MRKUSDT": {
-    "name": "MRK USDT 美股永续",
+    "name": "默沙东 Merck USDT 美股永续",
     "market": "us-binance",
     "type": "perpetual",
     "baseAsset": "MRK",
@@ -6390,7 +6824,7 @@ export const SYMBOL_IDENTITIES={
     "currency": "USDT"
   },
   "BINANCE:MRVLUSDT": {
-    "name": "MRVL USDT 美股永续",
+    "name": "迈威尔 Marvell USDT 美股永续",
     "market": "us-binance",
     "type": "perpetual",
     "baseAsset": "MRVL",
@@ -6480,6 +6914,14 @@ export const SYMBOL_IDENTITIES={
     "baseAsset": "NAORIS",
     "currency": "USDT"
   },
+  "BINANCE:NATGASUSDT": {
+    "name": "NATGAS USDT 永续",
+    "market": "futures",
+    "type": "perpetual",
+    "baseAsset": "NATGAS",
+    "underlyingSymbol": "NATGAS",
+    "currency": "USDT"
+  },
   "BINANCE:NAVERUSDT": {
     "name": "NAVER USDT 韩股永续",
     "market": "us-binance",
@@ -6518,7 +6960,7 @@ export const SYMBOL_IDENTITIES={
     "currency": "USDT"
   },
   "BINANCE:NETUSDT": {
-    "name": "NET USDT 美股永续",
+    "name": "Cloudflare USDT 美股永续",
     "market": "us-binance",
     "type": "perpetual",
     "baseAsset": "NET",
@@ -6645,7 +7087,7 @@ export const SYMBOL_IDENTITIES={
     "currency": "USDT"
   },
   "BINANCE:OKLOUSDT": {
-    "name": "OKLO USDT 美股永续",
+    "name": "Oklo USDT 美股永续",
     "market": "us-binance",
     "type": "perpetual",
     "baseAsset": "OKLO",
@@ -6971,6 +7413,14 @@ export const SYMBOL_IDENTITIES={
     "baseAsset": "POWR",
     "currency": "USDT"
   },
+  "BINANCE:PREDICTUSDT": {
+    "name": "PREDICT USDT 盘前股票永续",
+    "market": "us-binance",
+    "type": "perpetual",
+    "baseAsset": "PREDICT",
+    "underlyingSymbol": "PREDICT",
+    "currency": "USDT"
+  },
   "BINANCE:PRLUSDT": {
     "name": "PRL USDT 永续",
     "market": "crypto",
@@ -6990,13 +7440,6 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "perpetual",
     "baseAsset": "PROVE",
-    "currency": "USDT"
-  },
-  "BINANCE:PTBUSDT": {
-    "name": "PTB USDT 永续",
-    "market": "crypto",
-    "type": "perpetual",
-    "baseAsset": "PTB",
     "currency": "USDT"
   },
   "BINANCE:PUMPUSDT": {
@@ -7175,7 +7618,7 @@ export const SYMBOL_IDENTITIES={
     "currency": "USDT"
   },
   "BINANCE:RIVNUSDT": {
-    "name": "RIVN USDT 美股永续",
+    "name": "Rivian USDT 美股永续",
     "market": "us-binance",
     "type": "perpetual",
     "baseAsset": "RIVN",
@@ -7364,7 +7807,7 @@ export const SYMBOL_IDENTITIES={
     "currency": "USDT"
   },
   "BINANCE:SHOPUSDT": {
-    "name": "SHOP USDT 美股永续",
+    "name": "Shopify USDT 美股永续",
     "market": "us-binance",
     "type": "perpetual",
     "baseAsset": "SHOP",
@@ -7460,7 +7903,7 @@ export const SYMBOL_IDENTITIES={
     "currency": "USDT"
   },
   "BINANCE:SMCIUSDT": {
-    "name": "SMCI USDT 美股永续",
+    "name": "超微电脑 Super Micro USDT 美股永续",
     "market": "us-binance",
     "type": "perpetual",
     "baseAsset": "SMCI",
@@ -7872,7 +8315,7 @@ export const SYMBOL_IDENTITIES={
     "currency": "USDT"
   },
   "BINANCE:TERUSDT": {
-    "name": "TER USDT 美股永续",
+    "name": "泰瑞达 Teradyne USDT 美股永续",
     "market": "us-binance",
     "type": "perpetual",
     "baseAsset": "TER",
@@ -8032,7 +8475,7 @@ export const SYMBOL_IDENTITIES={
     "currency": "USDT"
   },
   "BINANCE:TTWOUSDT": {
-    "name": "TTWO USDT 美股永续",
+    "name": "Take-Two Interactive USDT 美股永续",
     "market": "us-binance",
     "type": "perpetual",
     "baseAsset": "TTWO",
@@ -8106,7 +8549,7 @@ export const SYMBOL_IDENTITIES={
     "currency": "USDT"
   },
   "BINANCE:UBERUSDT": {
-    "name": "UBER USDT 美股永续",
+    "name": "Uber USDT 美股永续",
     "market": "us-binance",
     "type": "perpetual",
     "baseAsset": "UBER",
@@ -8385,6 +8828,14 @@ export const SYMBOL_IDENTITIES={
     "baseAsset": "W",
     "currency": "USDT"
   },
+  "BINANCE:XAGUSDT": {
+    "name": "白银 XAG USDT 永续",
+    "market": "futures",
+    "type": "perpetual",
+    "baseAsset": "XAG",
+    "underlyingSymbol": "XAG",
+    "currency": "USDT"
+  },
   "BINANCE:XAIUSDT": {
     "name": "XAI USDT 永续",
     "market": "crypto",
@@ -8404,6 +8855,14 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "perpetual",
     "baseAsset": "XAUT",
+    "currency": "USDT"
+  },
+  "BINANCE:XAUUSDT": {
+    "name": "黄金 XAU USDT 永续 · 币安",
+    "market": "futures",
+    "type": "perpetual",
+    "baseAsset": "XAU",
+    "underlyingSymbol": "XAU",
     "currency": "USDT"
   },
   "BINANCE:XBIUSDT": {
@@ -8451,6 +8910,14 @@ export const SYMBOL_IDENTITIES={
     "underlyingSymbol": "XOM",
     "currency": "USDT"
   },
+  "BINANCE:XPDUSDT": {
+    "name": "XPD USDT 永续",
+    "market": "futures",
+    "type": "perpetual",
+    "baseAsset": "XPD",
+    "underlyingSymbol": "XPD",
+    "currency": "USDT"
+  },
   "BINANCE:XPINUSDT": {
     "name": "XPIN USDT 永续",
     "market": "crypto",
@@ -8463,6 +8930,14 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "perpetual",
     "baseAsset": "XPL",
+    "currency": "USDT"
+  },
+  "BINANCE:XPTUSDT": {
+    "name": "XPT USDT 永续",
+    "market": "futures",
+    "type": "perpetual",
+    "baseAsset": "XPT",
+    "underlyingSymbol": "XPT",
     "currency": "USDT"
   },
   "BINANCE:XRPUSDT": {
@@ -8645,7 +9120,7 @@ export const SYMBOL_IDENTITIES={
     "currency": "USDT"
   },
   "BINANCE:ZSUSDT": {
-    "name": "ZS USDT 美股永续",
+    "name": "Zscaler USDT 美股永续",
     "market": "us-binance",
     "type": "perpetual",
     "baseAsset": "ZS",
@@ -8663,6 +9138,12 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "crypto",
     "currency": "USDT"
+  },
+  "BLK": {
+    "name": "贝莱德 BlackRock",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "BLURUSDC": {
     "name": "BLUR / USDC",
@@ -8695,6 +9176,12 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "crypto",
     "currency": "USDT"
+  },
+  "BMY": {
+    "name": "百时美施贵宝 Bristol-Myers Squibb",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "BNBFDUSD": {
     "name": "BNB / FDUSD",
@@ -8818,6 +9305,12 @@ export const SYMBOL_IDENTITIES={
     "type": "futures",
     "currency": "USD"
   },
+  "C": {
+    "name": "花旗 Citigroup",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "C98USDT": {
     "name": "C98 / USDT",
     "market": "crypto",
@@ -8829,6 +9322,12 @@ export const SYMBOL_IDENTITIES={
     "market": "forex",
     "type": "forex",
     "currency": "CAD"
+  },
+  "CADJPY=X": {
+    "name": "加元 / 日元 CAD/JPY",
+    "market": "forex",
+    "type": "forex",
+    "currency": "JPY"
   },
   "CAKEUSDC": {
     "name": "CAKE / USDC",
@@ -8946,6 +9445,12 @@ export const SYMBOL_IDENTITIES={
     "type": "forex",
     "currency": "CHF"
   },
+  "CHFJPY=X": {
+    "name": "瑞士法郎 / 日元 CHF/JPY",
+    "market": "forex",
+    "type": "forex",
+    "currency": "JPY"
+  },
   "CHIPUSDC": {
     "name": "CHIP / USDC",
     "market": "crypto",
@@ -8998,6 +9503,12 @@ export const SYMBOL_IDENTITIES={
     "name": "WTI 原油 Crude Oil",
     "market": "futures",
     "type": "futures",
+    "currency": "USD"
+  },
+  "CMCSA": {
+    "name": "康卡斯特 Comcast",
+    "market": "us",
+    "type": "stock",
     "currency": "USD"
   },
   "CNH=X": {
@@ -9244,6 +9755,12 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "DDOG": {
+    "name": "Datadog",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "DELL": {
     "name": "DELL",
     "market": "us",
@@ -9400,6 +9917,12 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "EA": {
+    "name": "艺电 Electronic Arts",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "EDENUSDC": {
     "name": "EDEN / USDC",
     "market": "crypto",
@@ -9420,6 +9943,12 @@ export const SYMBOL_IDENTITIES={
   },
   "EEM": {
     "name": "新兴市场 ETF",
+    "market": "us",
+    "type": "etf",
+    "currency": "USD"
+  },
+  "EFA": {
+    "name": "发达市场 ETF",
     "market": "us",
     "type": "etf",
     "currency": "USD"
@@ -9672,6 +10201,18 @@ export const SYMBOL_IDENTITIES={
     "underlyingSymbol": "EWY",
     "currency": "USDT"
   },
+  "F": {
+    "name": "福特 Ford",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
+  "FBTC": {
+    "name": "比特币 ETF Fidelity",
+    "market": "us",
+    "type": "etf",
+    "currency": "USD"
+  },
   "FDUSDUSDC": {
     "name": "FDUSD / USDC",
     "market": "crypto",
@@ -9683,6 +10224,12 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "crypto",
     "currency": "USDT"
+  },
+  "FDX": {
+    "name": "联邦快递 FedEx",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "FETUSDC": {
     "name": "FET / USDC",
@@ -9856,11 +10403,35 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "GBPAUD=X": {
+    "name": "英镑 / 澳元 GBP/AUD",
+    "market": "forex",
+    "type": "forex",
+    "currency": "GBP"
+  },
+  "GBPCAD=X": {
+    "name": "英镑 / 加元 GBP/CAD",
+    "market": "forex",
+    "type": "forex",
+    "currency": "GBP"
+  },
+  "GBPCHF=X": {
+    "name": "英镑 / 瑞士法郎 GBP/CHF",
+    "market": "forex",
+    "type": "forex",
+    "currency": "GBP"
+  },
   "GBPJPY=X": {
     "name": "英镑 / 日元 GBP/JPY",
     "market": "forex",
     "type": "forex",
     "currency": "JPY"
+  },
+  "GBPNZD=X": {
+    "name": "英镑 / 新西兰元 GBP/NZD",
+    "market": "forex",
+    "type": "forex",
+    "currency": "GBP"
   },
   "GBPUSD=X": {
     "name": "英镑 / 美元 GBP/USD",
@@ -9892,6 +10463,17 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "GEV": {
+    "name": "GEV",
+    "market": "us",
+    "type": "stock"
+  },
+  "GFS": {
+    "name": "格芯 GlobalFoundries",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "GIGGLEUSDC": {
     "name": "GIGGLE / USDC",
     "market": "crypto",
@@ -9903,6 +10485,12 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "crypto",
     "currency": "USDT"
+  },
+  "GILD": {
+    "name": "吉利德 Gilead",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "GLD": {
     "name": "黄金 ETF SPDR Gold",
@@ -9929,6 +10517,12 @@ export const SYMBOL_IDENTITIES={
     "baseAsset": "GLWB",
     "underlyingSymbol": "GLW",
     "currency": "USDT"
+  },
+  "GM": {
+    "name": "通用汽车 General Motors",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "GMEBUSDT": {
     "name": "GameStop USDT 股票代币",
@@ -10001,6 +10595,12 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "crypto",
     "currency": "USDT"
+  },
+  "GRAB": {
+    "name": "Grab",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "GRAMFDUSD": {
     "name": "GRAM / FDUSD",
@@ -10144,6 +10744,12 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "HKD=X": {
+    "name": "美元 / 港元 USD/HKD",
+    "market": "forex",
+    "type": "forex",
+    "currency": "HKD"
+  },
   "HMSTRUSDC": {
     "name": "HMSTR / USDC",
     "market": "crypto",
@@ -10186,6 +10792,12 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "HOOD": {
+    "name": "Robinhood",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "HOODBUSDT": {
     "name": "Robinhood USDT 股票代币",
     "market": "us-binance",
@@ -10207,6 +10819,12 @@ export const SYMBOL_IDENTITIES={
     "baseAsset": "HPEB",
     "underlyingSymbol": "HPE",
     "currency": "USDT"
+  },
+  "HPQ": {
+    "name": "惠普 HP",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "HUMAUSDT": {
     "name": "HUMA / USDT",
@@ -10243,6 +10861,12 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "crypto",
     "currency": "USDT"
+  },
+  "IBIT": {
+    "name": "比特币 ETF iShares",
+    "market": "us",
+    "type": "etf",
+    "currency": "USD"
   },
   "IBM": {
     "name": "国际商业机器 IBM",
@@ -10608,6 +11232,11 @@ export const SYMBOL_IDENTITIES={
     "type": "stock",
     "currency": "USD"
   },
+  "KORU": {
+    "name": "KORU",
+    "market": "us",
+    "type": "stock"
+  },
   "KORUBUSDT": {
     "name": "South Korea Bull 3X ETF USDT 股票代币",
     "market": "us-binance",
@@ -10700,6 +11329,12 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "FDUSD"
   },
+  "LDOS": {
+    "name": "Leidos",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "LDOUSDC": {
     "name": "LDO / USDC",
     "market": "crypto",
@@ -10787,6 +11422,12 @@ export const SYMBOL_IDENTITIES={
     "baseAsset": "LLYB",
     "underlyingSymbol": "LLY",
     "currency": "USDT"
+  },
+  "LMT": {
+    "name": "洛克希德·马丁 Lockheed Martin",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "LPTUSDT": {
     "name": "LPT / USDT",
@@ -10938,6 +11579,12 @@ export const SYMBOL_IDENTITIES={
     "type": "stock",
     "currency": "USD"
   },
+  "MDB": {
+    "name": "MongoDB",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "MDBBUSDT": {
     "name": "Mongodb USDT 股票代币",
     "market": "us-binance",
@@ -11056,6 +11703,12 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "MO": {
+    "name": "奥驰亚 Altria",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "MORPHOUSDC": {
     "name": "MORPHO / USDC",
     "market": "crypto",
@@ -11080,6 +11733,12 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "MRK": {
+    "name": "默沙东 Merck",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "MRNABUSDT": {
     "name": "Moderna USDT 股票代币",
     "market": "us-binance",
@@ -11088,6 +11747,12 @@ export const SYMBOL_IDENTITIES={
     "underlyingSymbol": "MRNA",
     "currency": "USDT"
   },
+  "MRVL": {
+    "name": "迈威尔 Marvell",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "MRVLBUSDT": {
     "name": "Marvell Technology USDT 股票代币",
     "market": "us-binance",
@@ -11095,6 +11760,12 @@ export const SYMBOL_IDENTITIES={
     "baseAsset": "MRVLB",
     "underlyingSymbol": "MRVL",
     "currency": "USDT"
+  },
+  "MS": {
+    "name": "摩根士丹利 Morgan Stanley",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "MSFT": {
     "name": "微软 Microsoft",
@@ -11216,6 +11887,12 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "NET": {
+    "name": "Cloudflare",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "NEWTUSDC": {
     "name": "NEWT / USDC",
     "market": "crypto",
@@ -11296,6 +11973,12 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "NOC": {
+    "name": "诺斯罗普·格鲁曼 Northrop Grumman",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "NOKBUSDT": {
     "name": "Nokia USDT 股票代币",
     "market": "us-binance",
@@ -11366,6 +12049,18 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "NXPI": {
+    "name": "恩智浦 NXP",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
+  "NZDJPY=X": {
+    "name": "新西兰元 / 日元 NZD/JPY",
+    "market": "forex",
+    "type": "forex",
+    "currency": "JPY"
+  },
   "NZDUSD=X": {
     "name": "新西兰元 / 美元 NZD/USD",
     "market": "forex",
@@ -11383,6 +12078,12 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "crypto",
     "currency": "USDT"
+  },
+  "OKLO": {
+    "name": "Oklo",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "OKX:AVAX-USDT": {
     "name": "Avalanche / USDT (OKX)",
@@ -11431,6 +12132,12 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "crypto",
     "currency": "USDT"
+  },
+  "ON": {
+    "name": "安森美 onsemi",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "ONDOUSDC": {
     "name": "ONDO / USDC",
@@ -11597,9 +12304,10 @@ export const SYMBOL_IDENTITIES={
     "currency": "USDC"
   },
   "PAXGUSDT": {
-    "name": "PAXG / USDT",
+    "name": "黄金代币 PAX Gold / USDT · 币安现货",
     "market": "crypto",
     "type": "crypto",
+    "baseAsset": "PAXG",
     "currency": "USDT"
   },
   "PDD": {
@@ -11690,6 +12398,18 @@ export const SYMBOL_IDENTITIES={
     "type": "stock",
     "currency": "USD"
   },
+  "PFF": {
+    "name": "优先股 ETF",
+    "market": "us",
+    "type": "etf",
+    "currency": "USD"
+  },
+  "PGR": {
+    "name": "Progressive",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "PHAUSDC": {
     "name": "PHA / USDC",
     "market": "crypto",
@@ -11720,6 +12440,12 @@ export const SYMBOL_IDENTITIES={
     "type": "futures",
     "currency": "USD"
   },
+  "PLD": {
+    "name": "安博 Prologis",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "PLTR": {
     "name": "帕兰提尔 Palantir",
     "market": "us",
@@ -11745,6 +12471,12 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "crypto",
     "currency": "USDT"
+  },
+  "PM": {
+    "name": "菲利普·莫里斯 Philip Morris",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "PNUTUSDC": {
     "name": "PNUT / USDC",
@@ -11928,6 +12660,12 @@ export const SYMBOL_IDENTITIES={
     "underlyingSymbol": "QQQ",
     "currency": "USDT"
   },
+  "QQQM": {
+    "name": "纳指 100 ETF Invesco",
+    "market": "us",
+    "type": "etf",
+    "currency": "USD"
+  },
   "QTUMUSDT": {
     "name": "QTUM / USDT",
     "market": "crypto",
@@ -11974,6 +12712,12 @@ export const SYMBOL_IDENTITIES={
     "name": "汽油 RBOB",
     "market": "futures",
     "type": "futures",
+    "currency": "USD"
+  },
+  "RBLX": {
+    "name": "Roblox",
+    "market": "us",
+    "type": "stock",
     "currency": "USD"
   },
   "RDDTBUSDT": {
@@ -12056,6 +12800,12 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "RIVN": {
+    "name": "Rivian",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "RKLBBUSDT": {
     "name": "Rocket Lab USDT 股票代币",
     "market": "us-binance",
@@ -12123,6 +12873,12 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "crypto",
     "currency": "USDT"
+  },
+  "RTX": {
+    "name": "雷神技术 RTX",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "RTY=F": {
     "name": "罗素 2000 E-mini",
@@ -12220,6 +12976,18 @@ export const SYMBOL_IDENTITIES={
     "type": "stock",
     "currency": "USD"
   },
+  "SCHD": {
+    "name": "股息红利 ETF Schwab",
+    "market": "us",
+    "type": "etf",
+    "currency": "USD"
+  },
+  "SCHW": {
+    "name": "嘉信理财 Charles Schwab",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "SCRUSDT": {
     "name": "SCR / USDT",
     "market": "crypto",
@@ -12313,6 +13081,12 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "crypto",
     "currency": "USDT"
+  },
+  "SHOP": {
+    "name": "Shopify",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "SI=F": {
     "name": "COMEX 白银 Silver",
@@ -12472,6 +13246,12 @@ export const SYMBOL_IDENTITIES={
     "type": "etf",
     "currency": "USD"
   },
+  "SMCI": {
+    "name": "超微电脑 Super Micro",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "SMCIBUSDT": {
     "name": "Super Micro Computer USDT 股票代币",
     "market": "us-binance",
@@ -12600,6 +13380,11 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "SOXL": {
+    "name": "SOXL",
+    "market": "us",
+    "type": "stock"
+  },
   "SOXLBUSDT": {
     "name": "Semicon Bull 3X ETF USDT 股票代币",
     "market": "us-binance",
@@ -12667,6 +13452,12 @@ export const SYMBOL_IDENTITIES={
     "baseAsset": "SPYB",
     "underlyingSymbol": "SPY",
     "currency": "USDT"
+  },
+  "SQ": {
+    "name": "Block (Square)",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "SQQQBUSDT": {
     "name": "ProShares UltraPro Short QQQ USDT 股票代币",
@@ -12828,6 +13619,12 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "T": {
+    "name": "AT&T",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "TAOFDUSD": {
     "name": "TAO / FDUSD",
     "market": "crypto",
@@ -12845,6 +13642,12 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "crypto",
     "currency": "USDT"
+  },
+  "TER": {
+    "name": "泰瑞达 Teradyne",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "TFUELUSDT": {
     "name": "TFUEL / USDT",
@@ -13038,6 +13841,12 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "TTWO": {
+    "name": "Take-Two Interactive",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "TURBOUSDC": {
     "name": "TURBO / USDC",
     "market": "crypto",
@@ -13080,6 +13889,12 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "TWLO": {
+    "name": "Twilio",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "TWTUSDC": {
     "name": "TWT / USDC",
     "market": "crypto",
@@ -13094,6 +13909,18 @@ export const SYMBOL_IDENTITIES={
   },
   "TXN": {
     "name": "德州仪器 Texas Instruments",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
+  "U": {
+    "name": "Unity",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
+  "UBER": {
+    "name": "Uber",
     "market": "us",
     "type": "stock",
     "currency": "USD"
@@ -13128,6 +13955,12 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "UPS": {
+    "name": "联合包裹 UPS",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
+  },
   "USARBUSDT": {
     "name": "USA Rare Earth USDT 股票代币",
     "market": "us-binance",
@@ -13147,6 +13980,12 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "crypto",
     "currency": "USDT"
+  },
+  "USDCHF=X": {
+    "name": "美元 / 瑞士法郎 USD/CHF",
+    "market": "forex",
+    "type": "forex",
+    "currency": "USD"
   },
   "USDCUSDT": {
     "name": "USDC / USDT",
@@ -13173,6 +14012,12 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "crypto",
     "currency": "USDT"
+  },
+  "USDMXN=X": {
+    "name": "美元 / 墨西哥比索 USD/MXN",
+    "market": "forex",
+    "type": "forex",
+    "currency": "MXN"
   },
   "USDSUSDT": {
     "name": "USDS / USDT",
@@ -13248,6 +14093,12 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "VIG": {
+    "name": "股息增长 ETF",
+    "market": "us",
+    "type": "etf",
+    "currency": "USD"
+  },
   "VIRTUALUSDC": {
     "name": "VIRTUAL / USDC",
     "market": "crypto",
@@ -13276,6 +14127,18 @@ export const SYMBOL_IDENTITIES={
     "name": "先锋全美股市 ETF",
     "market": "us",
     "type": "etf",
+    "currency": "USD"
+  },
+  "VUG": {
+    "name": "成长股 ETF Vanguard",
+    "market": "us",
+    "type": "etf",
+    "currency": "USD"
+  },
+  "VZ": {
+    "name": "Verizon",
+    "market": "us",
+    "type": "stock",
     "currency": "USD"
   },
   "WALUSDC": {
@@ -13341,6 +14204,12 @@ export const SYMBOL_IDENTITIES={
     "baseAsset": "WENB",
     "underlyingSymbol": "WEN",
     "currency": "USDT"
+  },
+  "WFC": {
+    "name": "富国银行 Wells Fargo",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "WIFUSDC": {
     "name": "WIF / USDC",
@@ -13450,6 +14319,12 @@ export const SYMBOL_IDENTITIES={
     "type": "etf",
     "currency": "USD"
   },
+  "XLI": {
+    "name": "工业板块 ETF",
+    "market": "us",
+    "type": "etf",
+    "currency": "USD"
+  },
   "XLK": {
     "name": "科技板块 ETF",
     "market": "us",
@@ -13468,8 +14343,32 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "XLRE": {
+    "name": "房地产 ETF",
+    "market": "us",
+    "type": "etf",
+    "currency": "USD"
+  },
+  "XLU": {
+    "name": "公用事业 ETF",
+    "market": "us",
+    "type": "etf",
+    "currency": "USD"
+  },
   "XLV": {
     "name": "医疗板块 ETF",
+    "market": "us",
+    "type": "etf",
+    "currency": "USD"
+  },
+  "XLY": {
+    "name": "可选消费 ETF",
+    "market": "us",
+    "type": "etf",
+    "currency": "USD"
+  },
+  "XME": {
+    "name": "金属矿业 ETF",
     "market": "us",
     "type": "etf",
     "currency": "USD"
@@ -13654,6 +14553,12 @@ export const SYMBOL_IDENTITIES={
     "type": "crypto",
     "currency": "USDT"
   },
+  "ZF=F": {
+    "name": "美国五年期国债期货",
+    "market": "futures",
+    "type": "futures",
+    "currency": "USD"
+  },
   "ZILUSDT": {
     "name": "ZIL / USDT",
     "market": "crypto",
@@ -13745,6 +14650,12 @@ export const SYMBOL_IDENTITIES={
     "market": "crypto",
     "type": "crypto",
     "currency": "USDT"
+  },
+  "ZS": {
+    "name": "Zscaler",
+    "market": "us",
+    "type": "stock",
+    "currency": "USD"
   },
   "ZS=F": {
     "name": "大豆 Soybeans",

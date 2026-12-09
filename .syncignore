@@ -15,6 +15,7 @@
 .env
 .env.*
 *.pem
+!/tests/fixtures/notification-smtp-test.key
 *.key
 id_rsa
 id_ed25519

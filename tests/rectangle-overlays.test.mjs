@@ -35,3 +35,33 @@ test('rectangle renders nine separate hit targets, keeps legacy storage and hono
  for(const key of RECTANGLE_HANDLES)assert.equal(figures.filter(f=>f.key==='rectangle-'+key).length,1,key);
  overlay.lock=true;assert.equal(template.createPointFigures(args).length,1);assert.deepEqual(overlay.points,start());
 });
+
+test('zoomed-out bands retain the chosen border even when the chart renderer skips a tiny filled rectangle stroke',()=>{
+ let template;registerRectangleOverlay(item=>template=item);
+ const overlay={id:'thin',styles:{rect:{borderColor:'#ff8800',color:'#33669944'},line:{size:3}}};
+ const figures=(width,height)=>template.createPointFigures({overlay,coordinates:[{x:20,y:40},{x:20+width,y:40+height}]});
+ for(const [width,height] of [[5,24],[24,6],[0,16],[12,0],[0,0]]){
+  const [body,outline]=figures(width,height);
+  assert.deepEqual(body.attrs,{x:20,y:40,width,height});
+  assert.equal(body.styles.color,'#33669944');assert.equal(outline.styles.color,'#ff8800');
+  assert.equal(outline.ignoreEvent,true);
+ }
+ assert.equal(figures(7,24).length,1);
+});
+
+test('extended rectangle edges, middle line and attached text render while anchors stay fixed',()=>{
+ let template;registerRectangleOverlay(item=>template=item,{selected:()=> 'rect'});
+ const overlay={id:'rect',styles:{line:{color:'#e91e63',style:'dashed',dashedValue:[5,3]},
+  rect:{extendLeft:true,extendRight:true,color:'#9c27b033',middleLine:{visible:true,color:'#aabbcc',size:2}},
+  label:{text:'供给区',color:'#ff9900',size:13,align:'left',position:'middle'}}};
+ const figures=template.createPointFigures({overlay,coordinates:[{x:50,y:20},{x:180,y:120}],bounding:{width:250}});
+ assert.deepEqual(figures[0].attrs,{x:0,y:20,width:250,height:100});
+ assert.equal(figures[0].styles.style,'fill');
+ assert.deepEqual(figures[0].styles.borderDashedValue,[5,3]);
+ assert.deepEqual(figures.slice(1,4).map(item=>item.attrs.coordinates),[
+  [{x:0,y:20},{x:250,y:20}],[{x:0,y:120},{x:250,y:120}],[{x:0,y:70},{x:250,y:70}],
+ ]);
+ assert.equal(figures[3].styles.color,'#aabbcc');
+ assert.equal(figures[4].attrs.text,'供给区');assert.equal(figures[4].attrs.x,54);
+ assert.equal(figures.find(item=>item.key==='rectangle-nw').attrs.x,41);
+});

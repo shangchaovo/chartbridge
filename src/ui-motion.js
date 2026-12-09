@@ -7,6 +7,7 @@ export function createUIMotion() {
   const revealKeys = new WeakMap();
   const animations = new WeakMap();
   const active = new Set();
+  const counters = new Set();
   const maxPrices = 300;
   let destroyed = false;
 
@@ -21,6 +22,7 @@ export function createUIMotion() {
   const cancelAll = () => {
     for (const animation of active) animation.cancel();
     active.clear();
+    for (const finish of counters) finish();
   };
 
   const motionAllowed = element => !destroyed
@@ -78,11 +80,37 @@ export function createUIMotion() {
       }
       if (previous === undefined || previous === value) return;
 
-      const color = value > previous ? '8, 153, 129' : '242, 54, 69';
-      animate(element, [
-        { backgroundColor: `rgba(${color}, 0.24)` },
-        { backgroundColor: `rgba(${color}, 0)` },
-      ], { duration: 550, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+      element.dataset.tick = value > previous ? 'up' : 'down';
+      animate(element, [{ opacity: 1 }, { opacity: 0 }], {
+        pseudoElement: '::after', duration: 180, easing: 'ease-out',
+      });
+    },
+
+    countUp(element, value, format) {
+      if (!Number.isFinite(value) || value === 0 || !motionAllowed(element) || !element.getClientRects().length) return;
+      const finalText = element.textContent;
+      const accessible = document.createElement('span');
+      accessible.className = 'visually-hidden';
+      accessible.textContent = finalText;
+      const visual = document.createElement('span');
+      visual.setAttribute('aria-hidden', 'true');
+      visual.textContent = format(0);
+      element.replaceChildren(accessible, visual);
+      const start = performance.now();
+      let frame;
+      const finish = () => {
+        cancelAnimationFrame(frame);
+        counters.delete(finish);
+        element.textContent = finalText;
+      };
+      const tick = now => {
+        const progress = Math.max(0, Math.min(1, (now - start) / 420));
+        if (progress >= 1 || !element.isConnected) return finish();
+        visual.textContent = format(value * (1 - (1 - progress) ** 3));
+        frame = requestAnimationFrame(tick);
+      };
+      counters.add(finish);
+      frame = requestAnimationFrame(tick);
     },
 
     reveal(element, key) {
@@ -91,11 +119,12 @@ export function createUIMotion() {
       revealKeys.set(element, key);
       if (previous === undefined || previous === key) return;
       cancel(element);
-      if (!motionAllowed(element) || !element.getClientRects().length) return;
+      if (!motionAllowed(element) || element.hidden || element.classList?.contains('hidden')) return;
+      if (!element.getClientRects().length) return;
       if (globalThis.getComputedStyle(element).visibility !== 'visible') return;
       animate(element, [{ opacity: 0 }, { opacity: 1 }], {
-        duration: 180,
-        easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+        duration: 200,
+        easing: 'ease-out',
       });
     },
 

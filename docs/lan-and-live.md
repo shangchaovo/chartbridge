@@ -8,6 +8,7 @@
 2. 只在需要给同一私网的其他设备使用时，才用局域网启动方式。
 3. 与主机同一 Tailscale tailnet 的设备免凭据：打开 https://shang.tailc2493b.ts.net:18443/ （tailscale serve 反代，仅 tailnet 可达）或 http://<主机 tailnet IP>:18765/ ，即以 owner 身份使用；MCP 同理可用 `https://shang.tailc2493b.ts.net:18443/mcp` 且省去 Authorization 头。
 4. 不在 tailnet 里的局域网设备仍需凭据：在主机页面打开「协作与 Agent → 局域网连接凭据」，输入只读或编辑凭据。这是本终端的访问凭据，不是交易所账户。不要把凭据放进 URL。
+5. 凭据令牌始终最优先；本机与 tailnet 对端凭网络位置即为 owner，浏览器里遗留的旧登录会话不会把它们降级成只读。只读终端可在「协作与 Agent」面板用「切换编辑凭据」重新登录。三个终端（主机、MacBook、其他对端）因此拥有相同的编辑权限，包括创建警报。
 
 ## 行情如何更新
 

@@ -1,5 +1,6 @@
 import { runPineScript } from '../src/pine-runtime.js';
 import { runBacktest } from '../src/backtest.js';
+import { compareStrategies, walkForward } from '../src/strategy-lab.js';
 
 // Only validated numbers and fixed identifiers enter this source. Remote clients
 // cannot submit Pine/JavaScript for execution on the host.
@@ -22,6 +23,8 @@ function indicatorSource(indicators) {
 }
 
 export async function calculateResearch({ kind, input, candles }) {
+  if (kind === 'compare') return compareStrategies(candles, input);
+  if (kind === 'walk-forward') return walkForward(candles, input);
   if (kind === 'indicators') {
     const result = await runPineScript({ code: indicatorSource(input.indicators), candles, symbol: input.symbol, interval: input.interval });
     if (!result.ok) throw Object.assign(new Error(result.error.details || result.error.message), { code: result.error.code });

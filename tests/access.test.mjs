@@ -57,3 +57,23 @@ test('Tailscale 对端与 serve 反代连接是免凭据的非本机 owner，局
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('遗留的只读登录会话不能把本机或 tailnet 对端降级成只读', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'shanhai-access-'));
+  try {
+    const access = await createAccess(dir, 18799, '0.0.0.0', ['shang.tailc2493b.ts.net:18443']);
+    const staleCookie = 'shanhai_session=expired-or-reader-session';
+    const localReq = { socket: { localAddress: '127.0.0.1', remoteAddress: '127.0.0.1' }, headers: { host: '127.0.0.1:18799', cookie: staleCookie } };
+    assert.deepEqual([access.principal(localReq).role, access.principal(localReq).local], ['owner', true]);
+    const tailReq = { socket: { localAddress: '100.117.248.70', remoteAddress: '100.104.75.117' }, headers: { host: 'shang.tailc2493b.ts.net', cookie: staleCookie } };
+    assert.deepEqual([access.principal(tailReq).role, access.principal(tailReq).local], ['owner', false]);
+    // 凭据令牌仍然最优先：Agent 或带 Bearer 的终端保持其令牌角色。
+    const bearer = { socket: { localAddress: '127.0.0.1', remoteAddress: '127.0.0.1' }, headers: { host: '127.0.0.1:18799', authorization: `Bearer ${access.credentials.reader}` } };
+    assert.equal(access.principal(bearer).role, 'reader');
+    // 普通局域网设备没有凭据会话时仍然被拒。
+    const lanReq = { socket: { localAddress: '192.168.1.10', remoteAddress: '192.168.1.30' }, headers: { host: 'localhost:18799', cookie: staleCookie } };
+    assert.equal(access.principal(lanReq), null);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

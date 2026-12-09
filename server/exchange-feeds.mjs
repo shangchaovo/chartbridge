@@ -5,6 +5,7 @@ import https from 'node:https';
 import tls from 'node:tls';
 import WebSocket from 'ws';
 import { MarketDataError } from './market-data.mjs';
+import { marketFetch } from './market-routing.mjs';
 import { PAGE_GAP_MS, sleep } from './candle-pages.mjs';
 
 const TIMEOUT_MS = 12_000;
@@ -85,7 +86,7 @@ export function krakenRestoredSymbol(wsSymbol) {
 async function fetchJson(url, provider) {
   let response;
   try {
-    response = await fetch(url, {
+    response = await marketFetch(url, {
       headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0 LocalChart/1.0' },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

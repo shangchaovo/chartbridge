@@ -1,11 +1,12 @@
 import {WORKSPACE_SETTING_FIELDS,settingsOperations,sameSetting} from './workspace-settings.js';
 import {newId} from './collaboration.js';
+import {openEventSource} from './event-source.js';
 
 const DRAFT_KEY='shanhai-settings-draft';
 const sectionOf=kind=>kind==='field'?'fields':'preferences';
 const pathOf=operation=>`${operation.kind}/${operation.key}`;
 export class WorkspaceSync {
-  constructor({api,capture,apply,changed=()=>{},storage,actor,canEdit=true,eventSource=url=>new EventSource(url)}){
+  constructor({api,capture,apply,changed=()=>{},storage,actor,canEdit=true,eventSource=url=>openEventSource(url,['settings'])}){
     Object.assign(this,{api,capture,apply,changed,storage,actor,canEdit,eventSource});
     this.status='connecting';this.conflicts=[];this.applying=false;this.closed=false;
     this.pending=new Map();this.editSequence=0;this.retryBatch=null;this.blocked=false;this.retryAt=0;

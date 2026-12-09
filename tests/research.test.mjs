@@ -138,7 +138,7 @@ test('Default scope excludes domestic futures and rejects their data requests, w
   assert.equal(new Set(scope.catalog().map(s => s.symbol)).size, length, 'catalog symbols are unique');
   assert.equal(scope.catalog().some(s => s.market === 'cn-futures'), false);
   for (const symbol of ['SINA:RB0', 'TQ:KQ.m@SHFE.rb', 'sina:au0']) assert.throws(() => scope.assertSymbol(symbol), { code: 'MARKET_DISABLED' });
-  for (const symbol of ['BTCUSDT', 'AAPL', '0700.HK', '600519.SS', 'EURUSD=X', 'GC=F', '^GSPC']) assert.doesNotThrow(() => scope.assertSymbol(symbol));
+  for (const symbol of ['BTCUSDT', 'AAPL', '0700.HK', 'EURUSD=X', 'GC=F', '^GSPC']) assert.doesNotThrow(() => scope.assertSymbol(symbol));
   assert.deepEqual((await scope.search('SINA:RB0')).results, []);
   assert.deepEqual((await scope.search('TQ:')).results, []);
   assert.equal((await scope.search('')).results.length, length);

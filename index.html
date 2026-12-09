@@ -3,21 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#131722" />
+  <meta name="theme-color" content="#0b0f17" />
+  <link rel="stylesheet" href="/src/portfolio-assistant.css" />
   <meta name="description" content="ChartBridge 图桥：让人和 AI Agent 在同一张图上研究市场，连接真实行情、绘图、交易计划与协作。" />
   <title>ChartBridge · 图桥 — 本地交易研究工作台</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23131722'/%3E%3Cpath d='M5 25h22M9 25V15M23 25V9M5 19l6-8 6 5L27 5' stroke='%232962ff' stroke-width='2' fill='none'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0f17' stroke='%23202b3d'/%3E%3Cpath d='M5 25h22M9 25V15M23 25V9M5 19l6-8 6 5L27 5' stroke='%23d4a94e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
 </head>
 <body>
   <div id="app">
     <section class="chart-toolbar" aria-label="图表工具栏">
       <a class="brand" href="/" aria-label="ChartBridge 图桥 · 本地交易研究工作台"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 25h26M8 25V14M24 25V8M3 19l7-8 7 5L29 4"/></svg><span>图桥</span></a>
-      <button type="button" id="workspace-sync-button" class="workspace-sync-button" aria-label="多端同步" aria-haspopup="dialog" title="多端配置双向同步"><span class="sync-status-dot" aria-hidden="true"></span><span>多端同步</span></button>
       <button class="symbol-picker" id="symbol-picker"><span id="symbol-mark"></span><span id="symbol-label">BTCUSDT</span><span class="picker-search" aria-hidden="true"></span></button>
+      <button type="button" id="related-charts" class="quiet" aria-haspopup="dialog" title="切换同标的图表，或复制矩形和水平线" hidden>同标的 ↗</button>
       <span class="divider"></span>
       <div class="periods" id="periods" role="group" aria-label="K线周期">
         <button data-interval="1m">1分</button><button data-interval="5m">5分</button><button data-interval="15m">15分</button><button data-interval="30m">30分</button><button data-interval="1h">1时</button><button data-interval="4h">4时</button><button data-interval="1d" class="selected">日</button><button data-interval="1w">周</button>
       </div>
+      <button class="icon-button chrome-icon" id="chart-type-button" title="图表类型" aria-label="图表类型" aria-haspopup="menu"></button>
+      <select id="chart-type" class="visually-hidden" aria-label="图表类型" tabindex="-1"><option value="candle_solid">蜡烛图</option><option value="line">折线图</option><option value="area">面积图</option><option value="ohlc">OHLC</option><option value="candle_hollow">空心蜡烛</option></select>
       <span class="divider"></span>
       <button class="icon-button chrome-icon" id="indicators-button" title="技术指标 · Ctrl I" aria-label="技术指标"></button>
       <button class="icon-button chrome-icon alert-toolbar-button" id="alert-button" title="创建警报" aria-label="创建警报" aria-pressed="false"></button>
@@ -26,20 +29,30 @@
       <button class="icon-button history-button" id="undo-drawing" aria-label="撤销画线操作" title="撤销画线操作 · Ctrl/⌘ Z" disabled></button>
       <button class="icon-button history-button" id="redo-drawing" aria-label="重做画线操作" title="重做画线操作 · Ctrl/⌘ Shift Z" disabled></button>
       <div class="topbar-spacer"></div>
-      <button class="icon-button chrome-icon" id="research-button" title="研究记录" aria-label="研究记录"></button>
-      <button class="icon-button chrome-icon" id="collab-button" title="人和 Agent 协作" aria-label="协作"></button>
-      <button class="icon-button chrome-icon" id="theme-button" title="切换明暗主题" aria-label="切换明暗主题"></button>
-      <span class="divider"></span>
-      <button class="icon-button chrome-icon" id="chart-type-button" title="图表类型" aria-label="图表类型" aria-haspopup="menu"></button>
-      <select id="chart-type" class="visually-hidden" aria-label="图表类型" tabindex="-1"><option value="candle_solid">蜡烛图</option><option value="line">折线图</option><option value="area">面积图</option><option value="ohlc">OHLC</option><option value="candle_hollow">空心蜡烛</option></select>
-      <button type="button" id="toggle-research" class="icon-button chrome-icon layout-toggle" aria-pressed="true" aria-controls="research-dock" title="隐藏研究面板" aria-label="隐藏研究面板"></button>
-      <button type="button" id="toggle-watchlist" class="icon-button chrome-icon layout-toggle" aria-pressed="true" aria-controls="watchlist-panel" title="隐藏自选报价" aria-label="隐藏自选报价"></button>
       <button class="icon-button" id="layout-button" aria-label="切换双图布局" title="单图 / 双图"></button>
-      <button class="icon-button" id="snapshot-button" aria-label="导出图表图片" title="保存图表图片"></button>
       <button class="icon-button settings-toolbar-button" id="chart-settings-button" aria-label="图表设置" title="图表设置"></button>
       <button class="icon-button" id="fullscreen-button" aria-label="图表全屏" title="图表全屏"></button>
-      <button class="icon-button chrome-icon" id="save-layout" title="保存布局 · Ctrl S" aria-label="保存布局"></button>
-      <button class="icon-button chrome-icon" id="export-workspace" title="导出工作区" aria-label="导出工作区"></button>
+      <button class="icon-button" id="snapshot-button" aria-label="导出图表图片" title="保存图表图片"></button>
+      <details class="toolbar-more" id="toolbar-more">
+        <summary class="icon-button chrome-icon toolbar-more-trigger" aria-label="更多工作区工具" title="更多工作区工具">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>
+        </summary>
+        <div class="toolbar-more-menu" role="menu" aria-label="更多工作区工具">
+          <button type="button" id="workspace-sync-button" class="workspace-sync-button toolbar-menu-item" role="menuitem" aria-label="多端同步" aria-haspopup="dialog" title="多端配置双向同步"><span class="sync-status-dot" aria-hidden="true"></span><span>多端同步</span></button>
+          <button class="icon-button chrome-icon toolbar-menu-item" id="save-layout" role="menuitem" title="保存布局 · Ctrl S" aria-label="保存布局"></button>
+          <button class="icon-button chrome-icon toolbar-menu-item" id="export-workspace" role="menuitem" title="导出工作区" aria-label="导出工作区"></button>
+          <span class="toolbar-menu-sep" role="separator"></span>
+          <button class="icon-button chrome-icon toolbar-menu-item" id="theme-button" role="menuitem" title="切换明暗主题" aria-label="切换明暗主题"></button>
+          <button class="icon-button chrome-icon toolbar-menu-item" id="research-button" role="menuitem" title="研究记录" aria-label="研究记录"></button>
+          <button class="icon-button chrome-icon toolbar-menu-item" id="collab-button" role="menuitem" title="人和 Agent 协作" aria-label="协作与共享"></button>
+          <span class="toolbar-menu-sep" role="separator"></span>
+          <button type="button" id="import-local-tv" class="icon-button chrome-icon toolbar-menu-item" role="menuitem" title="从本机 TradingView 导入" aria-label="从本机 TV 导入"></button>
+          <button type="button" id="import-config" class="icon-button chrome-icon import-file toolbar-menu-item" role="menuitem" title="从文件导入" aria-label="从文件导入"></button>
+          <span class="toolbar-menu-sep" role="separator"></span>
+          <button type="button" id="toggle-research" class="icon-button chrome-icon layout-toggle toolbar-menu-item" role="menuitem" aria-pressed="true" aria-controls="research-dock" title="隐藏研究面板" aria-label="隐藏研究面板"></button>
+          <button type="button" id="toggle-watchlist" class="icon-button chrome-icon layout-toggle toolbar-menu-item" role="menuitem" aria-pressed="true" aria-controls="watchlist-panel" title="隐藏自选报价" aria-label="隐藏自选报价"></button>
+        </div>
+      </details>
     </section>
 
     <main class="workspace">
@@ -55,8 +68,10 @@
           <input id="drawing-width" type="range" min="1" max="4" step="1" value="1" title="粗细" aria-label="画线粗细">
           <button type="button" id="drawing-style-button" title="实线" aria-label="画线样式"></button>
           <select id="drawing-line-style" class="visually-hidden" tabindex="-1" aria-label="画线样式"><option value="solid">实线</option><option value="dashed">虚线</option></select>
+          <button type="button" class="icon-button chrome-icon hidden" id="drawing-alert" title="设置 K 线触碰警报" aria-label="设置 K 线触碰警报"></button>
           <button type="button" class="icon-button chrome-icon" id="drawing-lock" title="锁定" aria-label="锁定"></button>
           <button type="button" class="icon-button chrome-icon" id="drawing-delete" title="删除 · Delete" aria-label="删除"></button>
+          <button type="button" id="drawing-transfer" hidden aria-haspopup="dialog" aria-expanded="false" title="将所选标注复制到同标的图表">复制到…</button>
           <button type="button" class="icon-button chrome-icon" id="drawing-more" title="更多" aria-label="更多" aria-haspopup="menu" aria-expanded="false"></button>
           <div id="drawing-settings-pop" class="drawing-floating-menu hidden" role="dialog" aria-label="画线设置"></div>
           <div id="drawing-more-menu" class="drawing-floating-menu hidden" role="menu" aria-label="画线更多操作">
@@ -90,20 +105,61 @@
           <time id="replay-time"></time>
           <button id="replay-exit" class="icon-button chrome-icon" title="退出回放" aria-label="退出回放"></button>
         </div>
-        <div class="chart-footer"><div id="range-buttons"><button data-range="30">1个月</button><button data-range="90">3个月</button><button data-range="180">6个月</button><button data-range="365">1年</button><button data-range="all" class="selected">全部</button></div><button type="button" id="go-to-date" class="icon-button chrome-icon" title="跳转到日期" aria-label="跳转到日期"></button><button type="button" id="timezone-label" aria-label="图表时区" title="切换图表时区">Asia/Shanghai · UTC+8</button><span class="layout-toggles"><button type="button" id="module-button" class="icon-button chrome-icon" aria-expanded="false" title="模块" aria-label="模块"></button><button type="button" id="import-local-tv" class="icon-button chrome-icon" title="从本机 TradingView 导入" aria-label="从本机 TradingView 导入"></button><button type="button" id="import-config" class="icon-button chrome-icon import-file" title="从文件导入" aria-label="从文件导入"></button></span><div id="module-menu" class="module-menu hidden"><label><input type="checkbox" data-module="chart" checked> K 线</label><label><input type="checkbox" data-module="watchlist" checked> 自选与报价</label><label><input type="checkbox" data-module="research" checked> 研究面板</label><label><input type="checkbox" data-module="range" checked> 时间范围</label></div><div class="price-scale-controls" role="group" aria-label="价格刻度"><button type="button" class="icon-button chrome-icon selected" data-price-scale="normal" title="线性刻度" aria-label="线性刻度"></button><button type="button" class="icon-button chrome-icon" data-price-scale="log" title="对数刻度" aria-label="对数刻度"></button><button type="button" class="icon-button chrome-icon" data-price-scale="percentage" title="百分比刻度" aria-label="百分比刻度"></button></div><button id="fit-button" class="icon-button chrome-icon" title="适应图表 · Alt G" aria-label="适应图表"></button>        </div>
+        <div class="chart-footer"><div id="range-buttons"><button data-range="30">1个月</button><button data-range="90">3个月</button><button data-range="180">6个月</button><button data-range="365">1年</button><button data-range="all" class="selected">全部</button></div><button type="button" id="go-to-date" class="icon-button chrome-icon" title="跳转到日期" aria-label="跳转到日期"></button><button type="button" id="timezone-label" aria-label="图表时区" title="切换图表时区">Asia/Shanghai · UTC+8</button><span class="layout-toggles" hidden><button type="button" id="module-button" class="icon-button chrome-icon" aria-expanded="false" title="模块" aria-label="模块"></button></span><div id="module-menu" class="module-menu hidden"><label><input type="checkbox" data-module="chart" checked> K 线</label><label><input type="checkbox" data-module="watchlist" checked> 自选与报价</label><label><input type="checkbox" data-module="research" checked> 研究面板</label><label><input type="checkbox" data-module="range" checked> 时间范围</label></div><div class="price-scale-controls" role="group" aria-label="价格刻度"><button type="button" class="icon-button chrome-icon selected" data-price-scale="normal" title="线性刻度" aria-label="线性刻度"></button><button type="button" class="icon-button chrome-icon" data-price-scale="log" title="对数刻度" aria-label="对数刻度"></button><button type="button" class="icon-button chrome-icon" data-price-scale="percentage" title="百分比刻度" aria-label="百分比刻度"></button></div><button id="fit-button" class="icon-button chrome-icon" title="适应图表 · Alt G" aria-label="适应图表"></button></div>
 
         <section class="research-dock" id="research-dock" data-open-tab="backtest" aria-label="研究面板">
           <div id="research-resizer" class="panel-resizer horizontal" role="separator" tabindex="0" aria-label="调整研究面板高度" aria-orientation="horizontal" aria-controls="research-dock" title="上下拖动调整高度，双击恢复默认"></div>
           <div class="dock-body">
             <section class="agent-dock" id="agent-dock" aria-label="Agent 协作">
-              <div class="agent-dock-head"><h2>协作</h2><span id="agent-key-state">正在检查本机配置</span></div>
-              <form id="agent-form">
-                <label>模型<select id="agent-model" aria-label="模型"></select></label>
-                <label>接口<input id="agent-base" type="url" value="https://api.openai.com/v1" aria-label="OpenAI 兼容接口" spellcheck="false"></label>
-                <label>API key<input id="agent-key" type="password" autocomplete="off" placeholder="留空则用本机已保存的 key" aria-label="API key"></label>
-                <button type="submit" id="agent-run" class="primary" disabled>让 Agent 标注</button>
-              </form>
-              <p id="agent-hint" class="search-hint">缺少 API key 时不会调用模型。</p>
+              <div class="agent-dock-head"><h2>图表标注 <span id="agent-context"></span></h2><span id="agent-key-state">正在读取主机网关</span></div>
+              <div class="agent-range">
+                <label for="agent-screen-mode">标注方式</label>
+                <select id="agent-screen-mode">
+                  <option value="validated" selected>历史筛选</option><option value="confirmed">结构确认</option><option value="theory">原始理论</option>
+                </select>
+                <label for="agent-range">分析范围</label>
+                <select id="agent-range">
+                  <option value="60">最近 60 根</option><option value="180">最近 180 根</option><option value="360">最近 360 根</option>
+                  <option value="720" selected>最近 720 根</option><option value="1500">最近 1500 根</option><option value="3000">最近 3000 根</option>
+                  <option value="5000">最近 5000 根</option><option value="custom">自定义根数</option><option value="view">当前可视区</option>
+                </select>
+                <label id="agent-custom-wrap" hidden><input id="agent-custom" type="number" min="12" max="5000" step="1" value="1000" aria-label="自定义 K 线根数"> 根</label>
+                <button id="agent-capture" type="button" class="secondary" hidden>重取当前视窗</button>
+                <button id="agent-locate-window" type="button" class="secondary" hidden>回到锁定视窗</button>
+                <span id="agent-range-note"></span>
+                <label id="agent-windows-wrap" hidden>主机已存视窗<select id="agent-windows" aria-label="主机已存视窗"></select></label>
+              </div>
+              <div class="agent-toolbar">
+                <div id="agent-methods" role="group" aria-label="分析图层">
+                  <button type="button" data-study="chan" aria-pressed="true">缠论</button>
+                  <button type="button" data-study="wyckoff" aria-pressed="false">威科夫</button>
+                  <button type="button" data-study="wave" aria-pressed="false">波浪</button>
+                  <button type="button" data-study="smc" aria-pressed="false">SMC</button>
+                  <button type="button" data-study="levels" aria-pressed="false">支撑与阻力</button>
+                  <button type="button" data-study="dow" aria-pressed="false">道氏趋势</button>
+                  <button type="button" data-study="fib" aria-pressed="false">斐波那契回撤</button>
+                  <button type="button" data-study="double" aria-pressed="false">双顶与双底</button>
+                  <button type="button" data-study="regression" aria-pressed="false">线性回归通道</button>
+                  <button type="button" data-study="profile" aria-pressed="false">成交量分布</button>
+                  <button type="button" data-study="all" aria-pressed="false">全部叠加</button>
+                </div>
+                <label class="agent-visibility"><input id="agent-visible" type="checkbox" checked> 图上显示</label>
+                <label class="agent-visibility" id="agent-multi-wrap"><input id="agent-multi" type="checkbox"> 多选图层</label>
+                <label class="agent-visibility"><input id="agent-history" type="checkbox" checked> 显示历史结构</label>
+                <button type="button" id="agent-clear-focus" class="secondary" hidden>恢复全部筛选标注</button>
+                <label class="agent-visibility"><input id="agent-follow" type="checkbox"> 切换时自动分析</label>
+                <button type="button" id="agent-run" class="primary" disabled>让 Agent 标注</button>
+              </div>
+              <p id="agent-hint" class="search-hint" role="status"></p>
+              <div id="agent-report"></div>
+              <details id="agent-settings" hidden><summary>主机网关设置</summary>
+                <form id="agent-form">
+                  <label>接口<input id="agent-base" type="url" required autocomplete="off" spellcheck="false"></label>
+                  <label>模型<input id="agent-model" list="agent-models" required spellcheck="false"><datalist id="agent-models"></datalist></label>
+                  <label>API key<input id="agent-key" type="password" autocomplete="off" placeholder="本机 Magpie 可留空"></label>
+                  <button type="submit" class="secondary">保存网关</button>
+                </form>
+              </details>
             </section>
             <section class="research-panel" id="research-panel">
               <div class="panel-content" id="panel-content"></div>
@@ -112,6 +168,8 @@
           <div class="panel-tabs" role="tablist" aria-label="研究工具">
             <button class="selected" data-tab="backtest" role="tab" aria-selected="true">策略回测 <span class="tab-dot"></span></button>
             <button data-tab="pine" role="tab" aria-selected="false">Pine 编辑器</button>
+            <button data-tab="lab" role="tab" aria-selected="false">市场研究</button>
+            <button data-tab="integrations" role="tab" aria-selected="false">外部接入</button>
             <button data-tab="data" role="tab" aria-selected="false">行情与数据</button>
             <button class="hidden" data-tab="accounts" role="tab" aria-selected="false">账户行情</button>
             <button data-tab="collab" role="tab" aria-selected="false">协作与 Agent</button>
@@ -133,21 +191,29 @@
           <div id="alerts-pane-list" class="alerts-pane" role="tabpanel"></div>
           <div id="alerts-pane-log" class="alerts-pane hidden" role="tabpanel"></div>
         </section>
-        <div class="watchlist-heading"><h2>自选表 <span id="watchlist-count" class="watchlist-count" aria-label="当前分类自选数量">0</span></h2><div class="watchlist-heading-actions"><button class="icon-button" id="add-watchlist" aria-label="添加自选"></button><button type="button" class="icon-button" id="hide-watchlist" aria-label="隐藏自选报价" title="隐藏自选报价"></button></div></div>
-        <div class="market-filters" id="market-filters"><button class="selected" data-market="all" aria-pressed="true">全部</button><button data-market="crypto" aria-pressed="false">加密</button><button data-market="us-binance" aria-pressed="false">币安美股</button><button data-market="us" aria-pressed="false">券商美股</button><button data-market="cn" aria-pressed="false">A股</button><button data-market="hk" aria-pressed="false">港股</button><button data-market="etf" aria-pressed="false">ETF</button><button data-market="forex" aria-pressed="false">外汇</button><button data-market="futures" aria-pressed="false">国际期货</button><button data-market="indices" aria-pressed="false">指数</button></div>
-        <div class="watchlist-columns"><span>代码 / 名称</span><span>最近价格</span><span>涨跌幅</span></div>
+        <section id="drawing-objects-panel" aria-label="图形对象"></section>
+        <div class="watchlist-heading"><button type="button" id="watchlist-market-button" aria-label="切换自选列表" aria-expanded="false" aria-controls="market-filters"><span id="watchlist-title">自选表</span> <span class="watchlist-caret">▾</span><span id="watchlist-count" class="watchlist-count" aria-label="当前列表数量">0</span></button><div class="watchlist-heading-actions"><button type="button" class="icon-button hidden" id="import-watchlist-tv" aria-label="导入 TradingView 图表和自选" title="导入 TradingView 图表和自选"></button><button class="icon-button" id="add-watchlist" aria-label="添加自选"></button><button type="button" class="icon-button" id="hide-watchlist" aria-label="隐藏自选报价" title="隐藏自选报价"></button></div></div>
+        <div class="market-filters" id="market-filters"><button class="selected" data-market="all" aria-pressed="true">全部</button><button data-market="crypto" aria-pressed="false">加密</button><button data-market="us-binance" aria-pressed="false">币安美股</button><button data-market="us" aria-pressed="false">券商美股</button><button data-market="hk" aria-pressed="false">港股</button><button data-market="etf" aria-pressed="false">ETF</button><button data-market="forex" aria-pressed="false">外汇</button><button data-market="futures" aria-pressed="false">国际期货</button><button data-market="indices" aria-pressed="false">指数</button><div id="tradingview-watchlists" class="tradingview-watchlists hidden" role="group" aria-label="TradingView"><span>TradingView</span><div id="tradingview-watchlist-options"></div><button type="button" id="import-tv-files">导入 TradingView 文件</button></div></div>
+        <div class="watchlist-columns"><span>品种</span><span>最新价</span><span>涨跌</span><span>涨跌幅</span></div>
         <div id="watchlist" class="watchlist"></div>
         <div class="watchlist-actions"><button id="refresh-button" class="icon-button chrome-icon" title="刷新行情" aria-label="刷新行情"></button><label class="switch-label"><input id="auto-refresh" type="checkbox" checked /> 自动刷新</label></div>
         <div class="detail-card" id="instrument-detail" hidden></div>
       </aside>
+      <nav class="right-sidebar-tools" aria-label="右侧面板">
+        <button type="button" id="sidebar-watchlist" class="sidebar-tool" aria-label="自选表" title="自选表" aria-pressed="true"></button>
+        <button type="button" id="sidebar-alerts" class="sidebar-tool" aria-label="警报与日志" title="警报与日志" aria-pressed="false"></button>
+        <button type="button" id="sidebar-objects" class="sidebar-tool" aria-label="图形对象" title="图形对象" aria-pressed="false"></button>
+      </nav>
     </main>
-    <footer class="statusbar"><span><span class="status-dot" id="connection-dot"></span><span id="connection-status">正在连接</span></span><span id="data-status">—</span><span class="local-pill">本机研究</span><span class="topbar-spacer"></span><span id="clock"></span><span class="version-label">ChartBridge 0.4.1</span></footer>
+    <footer class="statusbar"><button type="button" id="market-sources-button" aria-haspopup="dialog" title="查看 K 线、报价来源并检查交易所状态">行情来源与状态</button><span><span class="status-dot" id="connection-dot"></span><span id="connection-status">正在连接</span></span><span id="data-status">—</span><span class="topbar-spacer"></span><span id="clock"></span><span class="version-label">ChartBridge 0.4.1</span></footer>
   </div>
   <dialog id="modal"><div id="modal-content"></div></dialog>
   <div id="toast" class="toast" role="status"></div>
+  <div id="alert-notifications" class="alert-notifications" popover="manual" role="region" aria-label="价格警报提醒"></div>
   <input id="csv-file" type="file" accept=".csv,text/csv" hidden />
   <input id="workspace-file" type="file" accept=".json,application/json" hidden />
   <input id="tv-import-file" type="file" accept=".json,.txt,.csv,text/plain,application/json" hidden />
+  <input id="tv-library-files" type="file" accept=".json,.txt,text/plain,application/json" multiple hidden />
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

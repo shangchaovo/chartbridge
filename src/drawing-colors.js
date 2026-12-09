@@ -17,7 +17,9 @@ export function normalizeDrawingColor(value) {
 }
 export function normalizeDrawingColors(value) {
   const recent = Array.isArray(value?.recent) ? [...new Set(value.recent.map(normalizeDrawingColor).filter(Boolean))].slice(0, 10) : [];
-  return {color: normalizeDrawingColor(value?.color), recent};
+  const width = Math.round(Number(value?.width));
+  return {color: normalizeDrawingColor(value?.color), width: Number.isInteger(width) && width >= 1 && width <= 24 ? width : null,
+    lineStyle: ['solid', 'dashed'].includes(value?.lineStyle) ? value.lineStyle : null, recent};
 }
 export function readDrawingColors(storage) {
   try { return normalizeDrawingColors(JSON.parse(storage.getItem(DRAWING_COLOR_STORAGE_KEY) || '{}')); }
@@ -26,7 +28,21 @@ export function readDrawingColors(storage) {
 export function rememberDrawingColor(storage, preferences, value) {
   const color = normalizeDrawingColor(value), current = normalizeDrawingColors(preferences);
   if (!color) return current;
-  const next = {color, recent: [color, ...current.recent.filter(item => item !== color)].slice(0, 10)};
+  const next = {...current, color, recent: [color, ...current.recent.filter(item => item !== color)].slice(0, 10)};
+  try { storage.setItem(DRAWING_COLOR_STORAGE_KEY, JSON.stringify(next)); } catch {}
+  return next;
+}
+export function rememberDrawingWidth(storage, preferences, value) {
+  const width = Math.round(Number(value)), current = normalizeDrawingColors(preferences);
+  if (!Number.isInteger(width) || width < 1 || width > 24) return current;
+  const next = {...current, width};
+  try { storage.setItem(DRAWING_COLOR_STORAGE_KEY, JSON.stringify(next)); } catch {}
+  return next;
+}
+export function rememberDrawingLineStyle(storage, preferences, value) {
+  const current = normalizeDrawingColors(preferences);
+  if (!['solid', 'dashed'].includes(value)) return current;
+  const next = {...current, lineStyle: value};
   try { storage.setItem(DRAWING_COLOR_STORAGE_KEY, JSON.stringify(next)); } catch {}
   return next;
 }
@@ -39,6 +55,16 @@ export function drawingColorStyles(value, original = {}) {
   for (const figure of ['rect', 'polygon', 'circle', 'arc']) {
     styles[figure] = {...styles[figure], borderColor: color, color: `${color}1f`};
   }
+  return styles;
+}
+
+// Styles for the next new drawing: only what the user explicitly set is applied,
+// so untouched tools keep their own color and stroke width.
+export function rememberedDrawingStyles(preferences) {
+  const prefs = normalizeDrawingColors(preferences);
+  if (!prefs.color && !prefs.width && !prefs.lineStyle) return null;
+  const styles = prefs.color ? drawingColorStyles(prefs.color) : {};
+  styles.line = {...styles.line, ...(prefs.width ? {size: prefs.width} : {}), ...(prefs.lineStyle ? {style: prefs.lineStyle} : {})};
   return styles;
 }
 

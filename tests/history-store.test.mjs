@@ -62,3 +62,36 @@ test('on-disk backfill walks past fixed page ceilings and does not return the se
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test('future-stamped quotes are quarantined and an honest quote heals a poisoned cache', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'shanhai-quote-future-'));
+  try {
+    const store = createHistoryStore(root, { chunkSize: 4 });
+    const future = Date.now() + 14 * 3600_000;
+    // 形成中 K 线的 closeTime 不能冒充报价时间入库。
+    await store.merge({ symbol:'BINANCE:HYPEUSDT', interval:'1d', bars:[bar(1000)], quote:{price:76.2,timestamp:future,change:null} });
+    let saved = await store.read({ symbol:'BINANCE:HYPEUSDT', interval:'1d', limit:5 });
+    assert.equal(saved.quote, null);
+    // 之后到达的诚实报价必须能覆盖,且未来毒报价永远不能反超。
+    await store.merge({ symbol:'BINANCE:HYPEUSDT', interval:'1d', bars:[bar(1100)], quote:{price:77.0,timestamp:Date.now()} });
+    saved = await store.read({ symbol:'BINANCE:HYPEUSDT', interval:'1d', limit:5 });
+    assert.equal(saved.quote.price, 77.0);
+    await store.merge({ symbol:'BINANCE:HYPEUSDT', interval:'1d', bars:[bar(1200)], quote:{price:76.2,timestamp:future} });
+    saved = await store.read({ symbol:'BINANCE:HYPEUSDT', interval:'1d', limit:5 });
+    assert.equal(saved.quote.price, 77.0);
+  } finally { await rm(root, { recursive:true, force:true }); }
+});
+
+test('reading older venue data cannot refresh or relabel the latest quote and candle source',async t=>{
+  const root=await mkdtemp(join(tmpdir(),'chartbridge-source-cache-'));
+  try{
+    let now=100000;t.mock.method(Date,'now',()=>now);
+    const store=createHistoryStore(root),pair={symbol:'KUCOIN:BTCUSDT.P',interval:'5m'};
+    await store.merge({...pair,bars:[bar(1000)],feed:{sourceUrl:'latest',quoteSource:{feedType:'poll'}}});
+    now+=120000;
+    await store.merge({...pair,bars:[bar(700)],feed:{sourceUrl:'older',quoteSource:{feedType:'candle-close'}}});
+    await store.markExhausted(pair.symbol,pair.interval);
+    const tail=await store.read({...pair,limit:10});
+    assert.equal(tail.updatedAt,100000);assert.equal(tail.feed.sourceUrl,'latest');assert.equal(tail.feed.quoteSource.feedType,'poll');
+  }finally{await rm(root,{recursive:true,force:true});}
+});

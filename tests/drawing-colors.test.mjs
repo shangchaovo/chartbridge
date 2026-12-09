@@ -1,22 +1,59 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {DRAWING_COLOR_STORAGE_KEY, readDrawingColors, rememberDrawingColor, drawingColorStyles, colorRgb, rgbColor, colorHsv, hsvColor} from '../src/drawing-colors.js';
+import {DRAWING_COLOR_STORAGE_KEY, readDrawingColors, rememberDrawingColor, rememberDrawingWidth, rememberDrawingLineStyle, rememberedDrawingStyles, drawingColorStyles, colorRgb, rgbColor, colorHsv, hsvColor} from '../src/drawing-colors.js';
 import {drawingPatch} from '../src/drawing-editor.js';
 
 const storage = () => {
   const values = new Map();
   return {getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value)};
 };
+test('width and line style preferences persist and apply to the next drawing', () => {
+  const saved = storage(); let prefs = readDrawingColors(saved);
+  assert.equal(prefs.width, null);
+  assert.equal(rememberedDrawingStyles(prefs), null);
+  // Width alone is remembered without forcing a color.
+  prefs = rememberDrawingWidth(saved, prefs, '3');
+  assert.equal(prefs.width, 3);
+  assert.deepEqual(rememberedDrawingStyles(prefs), {line: {size: 3}});
+  // Line style alone is remembered the same way.
+  prefs = rememberDrawingLineStyle(saved, prefs, 'dashed');
+  assert.deepEqual(rememberedDrawingStyles(prefs), {line: {size: 3, style: 'dashed'}});
+  // Color joins in and figures follow it while width survives.
+  prefs = rememberDrawingColor(saved, prefs, '#f23645');
+  const styles = rememberedDrawingStyles(prefs);
+  assert.deepEqual(styles.line, {color: '#f23645', size: 3, style: 'dashed'});
+  assert.equal(styles.rect.borderColor, '#f23645');
+  assert.equal(styles.rect.color, '#f236451f');
+  // Reloading from storage keeps everything.
+  assert.deepEqual(readDrawingColors(saved), prefs);
+  // Invalid values leave preferences untouched.
+  assert.equal(rememberDrawingWidth(saved, prefs, '99').width, 3);
+  assert.equal(rememberDrawingWidth(saved, prefs, 'abc').width, 3);
+  assert.equal(rememberDrawingLineStyle(saved, prefs, 'dotted').lineStyle, 'dashed');
+});
+test('untouched settings keep tool defaults when only some are remembered', () => {
+  const saved = storage();
+  // Only color was ever chosen: no width or line style is forced on new drawings.
+  const prefs = rememberDrawingColor(storage(), null, '#089981');
+  const styles = rememberedDrawingStyles(prefs);
+  assert.equal(styles.line.size, undefined);
+  assert.equal(styles.line.style, undefined);
+  assert.equal(styles.line.color, '#089981');
+  // A stored width of 1 is a real choice, not an absence.
+  const saved2 = storage();
+  saved2.setItem(DRAWING_COLOR_STORAGE_KEY, JSON.stringify({color: '#2962ff', width: 1}));
+  assert.deepEqual(rememberedDrawingStyles(readDrawingColors(saved2)).line, {color: '#2962ff', size: 1});
+});
 test('explicit color changes become the next default and survive a fresh preference load', () => {
   const saved = storage(), initial = readDrawingColors(saved);
-  assert.deepEqual(initial, {color: null, recent: []});
+  assert.deepEqual(initial, {color: null, width: null, lineStyle: null, recent: []});
   rememberDrawingColor(saved, initial, '#F23645');
   const reloaded = readDrawingColors(saved);
   assert.equal(reloaded.color, '#f23645');
   const next = rememberDrawingColor(saved, reloaded, '#089981');
-  assert.deepEqual(next, {color: '#089981', recent: ['#089981', '#f23645']});
+  assert.deepEqual(next, {color: '#089981', width: null, lineStyle: null, recent: ['#089981', '#f23645']});
   assert.deepEqual(readDrawingColors(saved), next);
-  assert.deepEqual(initial, {color: null, recent: []});
+  assert.deepEqual(initial, {color: null, width: null, lineStyle: null, recent: []});
 });
 test('recent colors are unique, ordered by use and capped at ten', () => {
   const saved = storage(); let preferences = readDrawingColors(saved);
@@ -35,9 +72,9 @@ test('broken, invalid and unavailable storage recover without breaking drawing',
   }
   assert.deepEqual(readDrawingColors(saved).recent, ['#089981']);
   const unavailable = {getItem() {throw Error('blocked');}, setItem() {throw Error('full');}};
-  assert.deepEqual(readDrawingColors(unavailable), {color: null, recent: []});
+  assert.deepEqual(readDrawingColors(unavailable), {color: null, width: null, lineStyle: null, recent: []});
   assert.equal(rememberDrawingColor(unavailable, null, '#f23645').color, '#f23645');
-  assert.deepEqual(rememberDrawingColor(saved, {color: '#089981'}, 'invalid'), {color: '#089981', recent: []});
+  assert.deepEqual(rememberDrawingColor(saved, {color: '#089981'}, 'invalid'), {color: '#089981', width: null, lineStyle: null, recent: []});
 });
 test('color applies to outlines, fills and text while preserving width and unrelated figure settings', () => {
   const original = {line: {color: '#2962ff', size: 14, style: 'dashed'}, rect: {style: 'stroke_fill', borderSize: 3}, text: {size: 19}, point: {color: '#fff'}};

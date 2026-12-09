@@ -7,18 +7,19 @@ export function renderDrawingToolbar({host,active,choices,magnet,keepDrawing,loc
   closeDrawingMenu();
   const shortcutText=(name,fallback)=>shortcutFor?shortcutFor(name):fallback;
   const control=(id,glyph,label,pressed=false,extra='')=>`<button type="button" id="${id}" class="${pressed?'active':''}" title="${label}" aria-label="${label}" aria-pressed="${pressed}" ${extra}>${icon(glyph)}</button>`;
+  const magnetLabel=`磁吸：${{normal:'关闭',weak_magnet:'弱磁吸（靠近 K 线吸附）',strong_magnet:'强磁吸（自动吸附 OHLC，按住 Ctrl/⌘ 临时关闭）'}[magnet]||'关闭'} · 点击切换`;
+  const magnetBadge=magnet==='weak_magnet'?'<span class="magnet-badge" aria-hidden="true">弱</span>':magnet==='strong_magnet'?'<span class="magnet-badge" aria-hidden="true">强</span>':'';
   host.innerHTML=control('cursor-tool','cursor','选择与拖动 · Esc',!active)+DRAWING_GROUPS.map(group=>{
     const tool=group.tools.find(([name])=>name===choices[group.id])||group.tools[0];
     const shortcut=shortcutText(tool[0],tool[3]);
     return `<div class="drawing-group">${control(`tool-${group.id}`,tool[2],`${tool[1]}${shortcut?' · '+shortcut:''}`,active===tool[0],`data-tool="${tool[0]}" ${readonly?'disabled':''}`)}<button type="button" class="tool-more" data-tool-group="${group.id}" aria-label="展开${group.label}" aria-haspopup="menu" aria-expanded="false">${icon('chevronRight')}</button></div>`;
   }).join('')+`<span class="tool-divider"></span>`+
-    control('magnet-tool','magnet',`磁吸：${{normal:'关闭',weak_magnet:'弱磁吸',strong_magnet:'强磁吸'}[magnet]} · 点击切换`,magnet!=='normal')+
+    `<button type="button" id="magnet-tool" class="${magnet!=='normal'?'active':''}" data-magnet="${escape(magnet)}" title="${magnetLabel}" aria-label="${magnetLabel}" aria-pressed="${magnet!=='normal'}">${icon('magnet')}${magnetBadge}</button>`+
     control('keep-drawing-tool','keepDrawing','连续绘图',keepDrawing)+
     control('lock-tool',locked?'lock':'unlock',locked?'解锁全部画线':'锁定全部画线',locked,readonly?'disabled':'')+
     control('hide-drawings-tool',hidden?'eyeOff':'eye',hidden?'显示全部画线':'隐藏全部画线',hidden)+
-    control('drawing-manager-tool','objects','图形对象管理')+
     control('favorite-drawings-tool','star',favoritesVisible?'隐藏收藏工具栏':'显示收藏工具栏',favoritesVisible)+
-    `<span class="tool-divider"></span>`+control('alert-tool','alert','警报')+
+    `<span class="tool-divider"></span>`+
     control('shortcuts-tool','keyboard','快捷键说明')+
     control('delete-drawings','trash','清除当前图表画线 · 可撤销',false,readonly?'disabled':'');
   host.querySelector('#cursor-tool').onclick=()=>onSelect('');
@@ -47,7 +48,7 @@ export function renderDrawingToolbar({host,active,choices,magnet,keepDrawing,loc
     });
     menu.querySelector('button:not(:disabled)')?.focus();
   });
-  for(const id of ['magnet-tool','keep-drawing-tool','lock-tool','hide-drawings-tool','drawing-manager-tool','favorite-drawings-tool','alert-tool','shortcuts-tool','delete-drawings'])host.querySelector(`#${id}`).onclick=()=>onAction(id);
+  for(const id of ['magnet-tool','keep-drawing-tool','lock-tool','hide-drawings-tool','favorite-drawings-tool','shortcuts-tool','delete-drawings']){const el=host.querySelector(`#${id}`);if(el)el.onclick=()=>onAction(id);}
 }
 document.addEventListener('pointerdown',event=>{if(menu&&!menu.contains(event.target)&&!anchor?.contains(event.target))closeDrawingMenu();});
 window.addEventListener('resize',closeDrawingMenu);

@@ -1,3 +1,5 @@
+import { ema, wilderRsi as rsi } from './technical-indicators.js';
+
 const DEFAULTS = {
   strategy: 'ema-cross', fast: 12, slow: 26, rsiPeriod: 14,
   oversold: 30, overbought: 70, initialCapital: 100000, feeBps: 10, slippageBps: 5,
@@ -28,36 +30,6 @@ function validate(candles, options) {
     if (bar.high < Math.max(bar.open, bar.close) || bar.low > Math.min(bar.open, bar.close)) throw new RangeError(`第 ${index + 1} 根 K 线的高低价不一致。`);
   });
   return config;
-}
-
-function ema(values, period) {
-  const result = Array(values.length).fill(null);
-  let sum = 0;
-  const alpha = 2 / (period + 1);
-  for (let i = 0; i < values.length; i++) {
-    if (i < period) sum += values[i] / period;
-    if (i === period - 1) result[i] = sum;
-    else if (i >= period) result[i] = alpha * values[i] + (1 - alpha) * result[i - 1];
-  }
-  return result;
-}
-
-function rsi(values, period) {
-  const result = Array(values.length).fill(null);
-  let gain = 0;
-  let loss = 0;
-  for (let i = 1; i < values.length; i++) {
-    const change = values[i] - values[i - 1];
-    if (i <= period) {
-      gain += Math.max(change, 0) / period;
-      loss += Math.max(-change, 0) / period;
-    } else {
-      gain = gain * ((period - 1) / period) + Math.max(change, 0) / period;
-      loss = loss * ((period - 1) / period) + Math.max(-change, 0) / period;
-    }
-    if (i >= period) result[i] = loss === 0 ? (gain === 0 ? 50 : 100) : 100 - 100 / (1 + gain / loss);
-  }
-  return result;
 }
 
 /**

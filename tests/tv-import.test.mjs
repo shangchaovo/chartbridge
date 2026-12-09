@@ -8,7 +8,6 @@ test('exchange prefixes become local symbols and unknown lines are dropped', () 
   assert.equal(normalizeImportedSymbol('BINANCE:BTCUSDT'), 'BTCUSDT');
   assert.equal(normalizeImportedSymbol('NASDAQ:AAPL'), 'AAPL');
   assert.equal(normalizeImportedSymbol('HKEX:0700'), '0700.HK');
-  assert.equal(normalizeImportedSymbol('SSE:600519'), '600519.SS');
   assert.equal(normalizeImportedSymbol('not a symbol'), '');
 });
 

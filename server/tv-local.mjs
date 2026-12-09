@@ -1,11 +1,13 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { scanTradingViewChartCache } from './tv-chart-cache.mjs';
+import { scanDeletedWatchlists } from './tv-deleted-watchlist.mjs';
 
 const VENUES = ['BINANCE', 'NASDAQ', 'NYSE', 'AMEX', 'SSE', 'SZSE', 'HKEX', 'TVC', 'FX', 'SP', 'BATS', 'COINBASE', 'BITSTAMP', 'OANDA'];
 
 // Read complete watchlist responses from Chromium's HTTP cache. Fragments from
 // history and chart state are deliberately kept separate from saved watchlists.
-export function extractWatchlists(text) {
+export function extractWatchlists(text, { preserveSections = false } = {}) {
   const source = String(text || '');
   const lists = [];
   for (const match of source.matchAll(/"symbols"\s*:\s*\[/g)) {
@@ -28,7 +30,7 @@ export function extractWatchlists(text) {
           if (value.id && typeof value.name === 'string' && ['custom', 'colored'].includes(value.type) &&
               Array.isArray(value.symbols) && value.symbols.every(symbol => typeof symbol === 'string')) {
             lists.push({ id: String(value.id), name: value.name, type: value.type, active: value.active === true,
-              modified: value.modified || null, symbols: value.symbols.filter(symbol => !symbol.startsWith('###')) });
+              modified: value.modified || null, symbols: preserveSections ? value.symbols : value.symbols.filter(symbol => !symbol.startsWith('###')) });
           }
         } catch { /* Ignore incomplete cache blocks. */ }
         break;
@@ -38,7 +40,7 @@ export function extractWatchlists(text) {
   return lists;
 }
 
-function scanWatchlistCache(dir) {
+function scanWatchlistCache(dir, options) {
   if (!existsSync(dir)) return [];
   const latest = new Map();
   let names;
@@ -49,13 +51,60 @@ function scanWatchlistCache(dir) {
     try {
       if (statSync(path).size > 16_000_000) continue;
       const bytes = readFileSync(path);
-      for (const list of extractWatchlists(bytes.toString('utf8'))) {
+      for (const list of extractWatchlists(bytes.toString('utf8'), options)) {
         const old = latest.get(list.id);
         if (!old || (Date.parse(list.modified) || 0) >= (Date.parse(old.modified) || 0)) latest.set(list.id, { ...list, source: path });
       }
     } catch { /* A running browser may replace a cache block while it is read. */ }
   }
   return [...latest.values()];
+}
+
+export function tradingViewLayoutId(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:' && /^(?:[a-z]+\.)?tradingview\.com$/i.test(url.hostname)) {
+      return /^\/chart\/([a-z0-9_-]+)\/?$/i.exec(url.pathname)?.[1] || '';
+    }
+  } catch { /* A missing or stale tab URL has no saved layout ID. */ }
+  return '';
+}
+
+export function scanTradingViewDesktopProfile(env = process.env) {
+  const stores = [env.APPDATA && join(env.APPDATA, 'TradingView'), env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'TradingView')].filter(Boolean);
+  const lists = new Map(), charts = [], warnings = [];
+  for (const root of stores) {
+    const cacheDir = join(root, 'Cache', 'Cache_Data');
+    const cached = scanTradingViewChartCache(cacheDir);
+    charts.push(...cached.charts);
+    warnings.push(...cached.warnings);
+    for (const { source, ...list } of scanWatchlistCache(cacheDir, { preserveSections: true })) {
+      const old = lists.get(list.id);
+      if (!old || (Date.parse(list.modified) || 0) >= (Date.parse(old.modified) || 0)) lists.set(list.id, list);
+    }
+    for (const list of scanDeletedWatchlists(join(root, 'Local Storage', 'leveldb'))) lists.set(list.id, list);
+    const userStorage = join(root, 'TVUserStorage');
+    let profiles;
+    try { profiles = readdirSync(userStorage, { withFileTypes: true }); } catch { continue; }
+    for (const profile of profiles) {
+      if (!profile.isDirectory() || !/^id-[a-z0-9_-]+$/i.test(profile.name)) continue;
+      try {
+        const path = join(userStorage, profile.name, 'settings.json');
+        if (statSync(path).size > 2_000_000) continue;
+        const settings = JSON.parse(readFileSync(path, 'utf8'));
+        for (const window of settings.app?.chartWindows || []) {
+          for (const tab of window.tabs || []) {
+            const layout = tradingViewLayoutId(tab.url);
+            if (!layout || !Array.isArray(tab.symbol?.charts)) continue;
+            tab.symbol.charts.forEach((pane, index) => {
+              if (typeof pane?.symbol === 'string') charts.push({ id: `${layout}:${index}`, name: tab.title, symbol: pane.symbol, interval: pane.interval });
+            });
+          }
+        }
+      } catch { /* Ignore an unavailable or malformed Desktop settings snapshot. */ }
+    }
+  }
+  return { lists: [...lists.values()], charts, warnings };
 }
 
 export function extractChartFragments(text) {

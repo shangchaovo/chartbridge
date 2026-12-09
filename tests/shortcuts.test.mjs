@@ -61,7 +61,7 @@ test('typing and save stay out of each others way', () => {
   assert.equal(SHORTCUTS.find(item => item.id === 'lock-cursor').display, 'Shift+T');
   assert.equal(SHORTCUTS.find(item => item.id === 'rect').display, 'Alt+Shift+R');
   assert.equal(DRAWING_TOOLS.find(tool => tool.name === 'rect').shortcut, 'Alt+Shift+R');
-  assert.equal(DRAWING_TOOLS.find(tool => tool.name === 'datePriceRange').shortcut, 'Shift，再点两下');
+  assert.equal(DRAWING_TOOLS.find(tool => tool.name === 'datePriceRange').shortcut, 'Shift，点起点再点终点');
   assert.equal(SHORTCUTS.find(item => item.id === 'ruler'), undefined);
   const catalogShortcuts = {
     rayLine:'Alt+Y', straightLine:'Alt+E', horizontalRayLine:'Alt+Shift+H', horizontalSegment:'Alt+Shift+S',

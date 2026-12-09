@@ -58,6 +58,8 @@ export function mountDrawingEditor({container,original,timezone,readonly=false,r
   form.onsubmit=event=>{event.preventDefault();if(readonly)return;try{
     const value=name=>form.elements.namedItem(name)?.value;
     const points=original.points.map((point,index)=>({price:form.querySelector(`[data-price="${index}"]`)?.value,time:form.querySelector(`[data-time="${index}"]`)?.value,index:form.querySelector(`[data-index="${index}"]`)?.value}));
-    onSave(drawingPatch(original,{color:value('color'),width:value('width'),lineStyle:value('lineStyle'),textSize:value('textSize')||original.styles?.text?.size||11,text:value('text'),lock:form.elements.namedItem('lock').checked,closed:form.elements.namedItem('closed')?.checked,fill:form.elements.namedItem('fill')?.checked,points},timezone),{colorChanged});
+    const width=Number(value('width')),sizeChanged=width!==Number(original.styles?.line?.size||1);
+    const style=value('lineStyle'),lineStyleChanged=style!==(original.styles?.line?.style||'solid');
+    onSave(drawingPatch(original,{color:value('color'),width:value('width'),lineStyle:value('lineStyle'),textSize:value('textSize')||original.styles?.text?.size||11,text:value('text'),lock:form.elements.namedItem('lock').checked,closed:form.elements.namedItem('closed')?.checked,fill:form.elements.namedItem('fill')?.checked,points},timezone),{colorChanged,widthChanged:sizeChanged,lineStyleChanged});
   }catch(error){container.querySelector('[role="status"]').textContent=error.message;}};
 }

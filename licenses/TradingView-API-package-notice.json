@@ -1,0 +1,10 @@
+{
+  "name": "@mathieuc/tradingview",
+  "version": "4.1.0",
+  "author": "Mathieu Colmon",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mathieu2301/TradingView-API.git"
+  }
+}

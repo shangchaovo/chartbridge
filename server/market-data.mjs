@@ -1,12 +1,17 @@
 /** Public, read-only feeds. No generated prices, implicit cache, account access, or orders. */
 import { FUTURES_CATALOG, isDomesticFuture, fetchSinaCandles } from './public-feeds.mjs';
 import { aggregateCandles, FOUR_HOURS_MS } from './aggregate-bars.mjs';
+import { isUsEquityFeed, usRegularSession, US_SESSION_ALIGNMENT } from '../src/market-session.js';
 import { isOkxSymbol, isKrakenSymbol, fetchOkxCandles, fetchKrakenCandles, fetchOkxPage, fetchKrakenPage } from './exchange-feeds.mjs';
 import { isBinPerpSymbol, fetchBinPerpCandles, fetchBinPerpPage, BIN_PERP_CATALOG } from './binance-perp.mjs';
 import { EXTRA_SYMBOLS, lookupCode } from './symbol-directory.mjs';
 import { collectPagedCandles, PAGE_GAP_MS, sleep } from './candle-pages.mjs';
 import { isWatchlistFeed, fetchWatchlistCandles } from './watchlist-feeds.mjs';
 import { FREE_GOLD_SOURCES } from './free-gold.mjs';
+import { isLongportSymbol, fetchLongportCandles, loadKeys } from './longport-feeds.mjs';
+import { CRYPTO_VENUE_CATALOG, hasCryptoVenuePrefix } from '../src/crypto-venues.js';
+import { fetchVenueCandles, fetchVenuePage } from './crypto-venue-feeds.mjs';
+import { marketFetch } from './market-routing.mjs';
 const TIMEOUT_MS = 12_000;
 const YAHOO = 'https://query1.finance.yahoo.com';
 const BINANCE = 'https://data-api.binance.vision';
@@ -17,11 +22,19 @@ export const SUPPORTED_INTERVALS = Object.freeze(['1m', '5m', '15m', '30m', '1h'
 export const MAX_CANDLE_LIMIT = 5000;
 
 const DAY_MS = 86_400_000;
+const YAHOO_INTRADAY = {
+  '1m': { minutes: 1, days: 30 }, '5m': { minutes: 5, days: 60 },
+  '15m': { minutes: 15, days: 60 }, '30m': { minutes: 30, days: 60 }, '1h': { minutes: 60, days: 730 },
+};
+// Yahoo 收到请求时也会计算滚动边界，给传输时间及两端时钟留出余量。
+const YAHOO_BOUNDARY_MARGIN_MS = 5 * 60_000;
 function yahooSpanMs(interval, limit) {
   const bars = Math.max(2, Number(limit) || 2);
-  if (interval === '1m') return 7 * DAY_MS;
-  if (interval === '5m' || interval === '15m' || interval === '30m') return 60 * DAY_MS;
-  if (interval === '1h') return 729 * DAY_MS;
+  const intraday = YAHOO_INTRADAY[interval];
+  if (intraday) {
+    const windowDays = Math.max(7, Math.ceil(bars * intraday.minutes / 240) + 2);
+    return Math.min(interval === '1m' ? 7 : intraday.days, windowDays) * DAY_MS;
+  }
   if (interval === '1w') return Math.min(120 * 365 * DAY_MS, Math.ceil(bars * 9) * DAY_MS);
   return Math.min(120 * 365 * DAY_MS, Math.ceil(bars * 1.8) * DAY_MS);
 }
@@ -60,12 +73,6 @@ const BASE_SYMBOL_CATALOG = Object.freeze([
   ['1810.HK', '小米集团 Xiaomi', 'hk', 'HKEX', 'HKD', 'stock'],
   ['9618.HK', '京东集团 JD.com', 'hk', 'HKEX', 'HKD', 'stock'],
   ['0005.HK', '汇丰控股 HSBC', 'hk', 'HKEX', 'HKD', 'stock'],
-  ['600519.SS', '贵州茅台 Kweichow Moutai', 'cn', 'SSE', 'CNY', 'stock'],
-  ['000001.SZ', '平安银行 Ping An Bank', 'cn', 'SZSE', 'CNY', 'stock'],
-  ['300750.SZ', '宁德时代 CATL', 'cn', 'SZSE', 'CNY', 'stock'],
-  ['601318.SS', '中国平安 Ping An Insurance', 'cn', 'SSE', 'CNY', 'stock'],
-  ['600036.SS', '招商银行 China Merchants Bank', 'cn', 'SSE', 'CNY', 'stock'],
-  ['000858.SZ', '五粮液 Wuliangye', 'cn', 'SZSE', 'CNY', 'stock'],
   ['EURUSD=X', '欧元 / 美元 EUR/USD', 'forex', 'FX', 'USD', 'forex'],
   ['GBPUSD=X', '英镑 / 美元 GBP/USD', 'forex', 'FX', 'USD', 'forex'],
   ['JPY=X', '美元 / 日元 USD/JPY', 'forex', 'FX', 'JPY', 'forex'],
@@ -82,8 +89,6 @@ const BASE_SYMBOL_CATALOG = Object.freeze([
   ['^IXIC', '纳斯达克综合指数 Nasdaq', 'indices', 'NASDAQ', 'USD', 'index'],
   ['^DJI', '道琼斯工业指数 Dow Jones', 'indices', 'DJI', 'USD', 'index'],
   ['^HSI', '恒生指数 Hang Seng', 'indices', 'HKEX', 'HKD', 'index'],
-  ['000001.SS', '上证综合指数 Shanghai Composite', 'indices', 'SSE', 'CNY', 'index'],
-  ['399001.SZ', '深证成份指数 Shenzhen Component', 'indices', 'SZSE', 'CNY', 'index'],
 ].map(([symbol, name, market, exchange, currency, type]) => Object.freeze({
   symbol, name, market, exchange, currency, type, provider: market === 'crypto' ? 'binance' : 'yahoo',
 })));
@@ -108,7 +113,32 @@ const EXTENDED_CRYPTO_CATALOG = [
 ].map(([symbol, name, market, exchange, currency, type]) => Object.freeze({
   symbol, name, market, exchange, currency, type, provider: exchange.toLowerCase(),
 }));
-export const SYMBOL_CATALOG = Object.freeze([...BASE_SYMBOL_CATALOG, ...EXTENDED_CRYPTO_CATALOG, ...BIN_PERP_CATALOG, ...EXTRA_SYMBOLS, ...FREE_GOLD_SOURCES]);
+// 长桥通道目录:同一批港美股核心标的的备选数据源(实时推送 + 原生 K 线)。
+// 不并入 SYMBOL_CATALOG——搜索结果里的"AAPL"是一个标的,不是每个数据通道一个条目;
+// 图表按 LONGPORT: 前缀显式路由到长桥,默认符号仍走既有源。
+export const LONGPORT_CATALOG = Object.freeze([
+  ['LONGPORT:AAPL', '苹果 Apple · 长桥实时', 'us', 'USD'],
+  ['LONGPORT:NVDA', '英伟达 NVIDIA · 长桥实时', 'us', 'USD'],
+  ['LONGPORT:MSFT', '微软 Microsoft · 长桥实时', 'us', 'USD'],
+  ['LONGPORT:TSLA', '特斯拉 Tesla · 长桥实时', 'us', 'USD'],
+  ['LONGPORT:AMZN', '亚马逊 Amazon · 长桥实时', 'us', 'USD'],
+  ['LONGPORT:GOOGL', '谷歌 Alphabet · 长桥实时', 'us', 'USD'],
+  ['LONGPORT:META', 'Meta Platforms · 长桥实时', 'us', 'USD'],
+  ['LONGPORT:AMD', '超微半导体 AMD · 长桥实时', 'us', 'USD'],
+  ['LONGPORT:COIN', 'Coinbase · 长桥实时', 'us', 'USD'],
+  ['LONGPORT:MSTR', '微策略 Strategy · 长桥实时', 'us', 'USD'],
+  ['LONGPORT:PLTR', '帕兰提尔 Palantir · 长桥实时', 'us', 'USD'],
+  ['LONGPORT:HOOD', 'Robinhood · 长桥实时', 'us', 'USD'],
+  ['LONGPORT:TSM', '台积电 TSMC · 长桥实时', 'us', 'USD'],
+  ['LONGPORT:BABA', '阿里巴巴 Alibaba · 长桥实时', 'us', 'USD'],
+  ['LONGPORT:MU', '美光 Micron · 长桥实时', 'us', 'USD'],
+  ['LONGPORT:INTC', '英特尔 Intel · 长桥实时', 'us', 'USD'],
+  ['LONGPORT:00700', '腾讯控股 Tencent · 长桥实时', 'hk', 'HKD'],
+].map(([symbol, name, market, currency]) => Object.freeze({
+  symbol, name, market, exchange: 'LONGPORT', currency, type: 'stock', provider: 'longport',
+})));
+
+export const SYMBOL_CATALOG = Object.freeze([...BASE_SYMBOL_CATALOG, ...EXTENDED_CRYPTO_CATALOG, ...CRYPTO_VENUE_CATALOG, ...BIN_PERP_CATALOG, ...EXTRA_SYMBOLS, ...FREE_GOLD_SOURCES]);
 
 export class MarketDataError extends Error {
   constructor(message, code, status = 502, details = {}) {
@@ -124,12 +154,12 @@ const finite = value => value !== null && value !== undefined && value !== '' &&
 const numberOrNull = value => finite(value) ? Number(value) : null;
 const isBinanceSymbol = symbol => /^[A-Z0-9]{1,24}(?:USDT|USDC|FDUSD|USD1)$/.test(symbol);
 
-async function fetchJson(url, provider) {
+async function fetchJson(url, provider, timeoutMs = TIMEOUT_MS) {
   let response;
   try {
-    response = await fetch(url, {
+    response = await marketFetch(url, {
       headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0 LocalChart/1.0' },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
     const timeout = error.name === 'TimeoutError' || error.name === 'AbortError';
@@ -137,6 +167,7 @@ async function fetchJson(url, provider) {
       timeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_UNAVAILABLE', timeout ? 504 : 502, { provider, sourceUrl: url });
   }
   if (!response.ok) {
+    await response.body?.cancel();
     throw new MarketDataError(`${provider} 行情请求失败（HTTP ${response.status}）。`, 'UPSTREAM_HTTP_ERROR', 502,
       { provider, sourceUrl: url, upstreamStatus: response.status });
   }
@@ -144,7 +175,7 @@ async function fetchJson(url, provider) {
   catch { throw new MarketDataError(`${provider} 返回非 JSON 响应。`, 'INVALID_UPSTREAM_RESPONSE', 502, { provider }); }
 }
 
-function normalizeCandles(rows, limit, warnings) {
+function normalizeCandles(rows, limit, warnings, allowEmpty = false) {
   const candles = new Map();
   let invalid = 0;
   let missingVolume = false;
@@ -154,19 +185,20 @@ function normalizeCandles(rows, limit, warnings) {
     if (candle.timestamp <= 0 || candle.high < Math.max(candle.open, candle.close) ||
         candle.low > Math.min(candle.open, candle.close) || candle.high < candle.low) { invalid++; continue; }
     candle.volume = finite(row.volume) && Number(row.volume) >= 0 ? Number(row.volume) : 0;
+    if (finite(row.turnover) && Number(row.turnover) >= 0) candle.turnover = Number(row.turnover);
     if(finite(row.closeTime)&&Number(row.closeTime)>=candle.timestamp){candle.closeTime=Number(row.closeTime);candle.closed=candle.closeTime<Date.now();}
+    if(finite(row.sessionEnd))candle.sessionEnd=Number(row.sessionEnd);
     if (!finite(row.volume) || Number(row.volume) < 0) missingVolume = true;
     candles.set(candle.timestamp, candle);
   }
   if (invalid) warnings.push(`已略过 ${invalid} 根字段缺失或无效的源数据 K 线，未补造 OHLC。`);
   if (missingVolume) warnings.push('部分源数据缺少成交量，图表以 0 表示缺失成交量。');
   const result = [...candles.values()].sort((a, b) => a.timestamp - b.timestamp).slice(-limit);
-  if (!result.length) throw new MarketDataError('数据源未返回有效 K 线。', 'NO_DATA', 404);
+  if (!result.length && !allowEmpty) throw new MarketDataError('数据源未返回有效 K 线。', 'NO_DATA', 404);
   return result;
 }
 
 function yahooDelay(meta) {
-  if (/\.(SS|SZ)$/.test(meta.symbol)) return 30;
   if (/\.HK$/.test(meta.symbol) || meta.symbol === '^HSI') return 15;
   if (['CMX', 'NYM', 'COMEX', 'NYMEX'].includes(meta.exchangeName)) return 30;
   if (['CME', 'CBT', 'CBOT'].includes(meta.exchangeName)) return 10;
@@ -185,10 +217,23 @@ function yahooRows(payload, interval, warnings) {
   if (!result?.timestamp || !result.indicators?.quote?.[0]) return { rows: [], meta: result?.meta || {} };
   const meta = result.meta || {};
   const raw = result.indicators.quote[0];
-  const rows = result.timestamp.map((time, i) => ({
+  let rows = result.timestamp.map((time, i) => ({
     timestamp: time * 1000, open: raw.open?.[i], high: raw.high?.[i], low: raw.low?.[i], close: raw.close?.[i], volume: raw.volume?.[i],
   }));
   const periodMs = { '1m': 60_000, '5m': 300_000, '15m': 900_000, '30m': 1_800_000, '1h': 3_600_000, '1w': 604_800_000 }[interval];
+  if (isUsEquityFeed(meta) && periodMs && periodMs < DAY_MS) {
+    const periods = (Array.isArray(meta.tradingPeriods) ? meta.tradingPeriods : meta.tradingPeriods?.regular || []).flat(3);
+    const current = meta.currentTradingPeriod?.regular;
+    if (current) periods.push(current);
+    rows = rows.filter(row => {
+      const session = usRegularSession(row.timestamp);
+      const declared = periods.find(p => Number.isFinite(p?.start) && row.timestamp >= p.start*1000 && row.timestamp < p.end*1000);
+      const end = declared ? declared.end*1000 : session.end;
+      if (row.timestamp < session.start || row.timestamp >= end || (row.timestamp-session.start)%periodMs !== 0) return false;
+      row.sessionEnd=end;row.closeTime=Math.min(row.timestamp+periodMs,end)-1;
+      return true;
+    });
+  }
   const trailing = rows.at(-1);
   const preceding = rows.at(-2);
   if (periodMs && preceding && trailing && trailing.timestamp > preceding.timestamp &&
@@ -204,29 +249,44 @@ function yahooRows(payload, interval, warnings) {
 
 async function fetchYahooWindow(symbol, interval, startMs, endMs, warnings = null) {
   const sourceInterval = YAHOO_SOURCE_INTERVAL[interval];
+  const policy = YAHOO_INTRADAY[interval];
+  const floor = policy ? Date.now() - policy.days * DAY_MS + YAHOO_BOUNDARY_MARGIN_MS : 0;
+  const period1 = Math.ceil(Math.max(0, startMs, floor) / 1000);
+  const period2 = Math.max(1, Math.floor(endMs / 1000));
+  const atFloor = startMs <= floor;
+  if (period1 >= period2) return { rows: [], meta: {}, sourceUrl: '', atFloor: true };
   const params = new URLSearchParams({
     interval: sourceInterval, includePrePost: 'false',
-    period1: String(Math.max(0, Math.floor(startMs / 1000))),
-    period2: String(Math.max(1, Math.floor(endMs / 1000))),
+    period1: String(period1), period2: String(period2),
   });
-  const sourceUrl = `${YAHOO}/v8/finance/chart/${encodeURIComponent(symbol)}?${params}`;
-  const payload = await fetchJson(sourceUrl, 'Yahoo Finance');
-  return { sourceUrl, ...yahooRows(payload, interval, warnings) };
+  const path = `/v8/finance/chart/${encodeURIComponent(symbol)}?${params}`;
+  let sourceUrl = YAHOO + path, payload;
+  try { payload = await fetchJson(sourceUrl, 'Yahoo Finance', TIMEOUT_MS / 2); }
+  catch (error) {
+    const transient = ['UPSTREAM_TIMEOUT', 'UPSTREAM_UNAVAILABLE', 'INVALID_UPSTREAM_RESPONSE'].includes(error.code)
+      || error.details?.upstreamStatus >= 500;
+    if (!transient) throw error;
+    sourceUrl = 'https://query2.finance.yahoo.com' + path;
+    payload = await fetchJson(sourceUrl, 'Yahoo Finance', TIMEOUT_MS / 2);
+    const message = 'Yahoo 主端点暂不可用，本页数据取自 Yahoo 备用端点。';
+    if (warnings && !warnings.includes(message)) warnings.push(message);
+  }
+  return { sourceUrl, atFloor, ...yahooRows(payload, interval, warnings) };
 }
 
 export async function fetchYahoo(symbol, interval, limit, before) {
   if (!YAHOO_SOURCE_INTERVAL[interval]) throw new MarketDataError('Yahoo 不提供原生 4 小时 K 线；请改用 1 小时或日线。',
     'UNSUPPORTED_INTERVAL', 422, { provider: 'yahoo', supportedIntervals: Object.keys(YAHOO_SOURCE_INTERVAL) });
   const warnings = ['Yahoo 网页行情端点未承诺稳定开放；报价、历史数据和复权口径以数据源为准。'];
-  if (interval === '1m') warnings.push('1 分钟每次最多请求公开接口允许的 7 天，并继续向更早的窗口翻，直到该源没有更早的 K 线。');
-  if (['5m', '15m', '30m'].includes(interval)) warnings.push('5/15/30 分钟每次最多请求 60 天窗口，并继续向更早的窗口翻，直到该源没有更早的 K 线。');
-  if (interval === '1h') warnings.push('1 小时每次最多请求约 729 天，并继续向更早的窗口翻，直到该源没有更早的 K 线。');
-  const span = yahooSpanMs(interval, limit);
+  const intraday = YAHOO_INTRADAY[interval];
+  if (intraday) warnings.push(`Yahoo 为此周期提供最近 ${intraday.days} 天内的行情。${interval === '1m' ? '每次最多请求 7 天。' : ''}`);
+  let span = yahooSpanMs(interval, limit);
   const seen = new Set();
   let end = before ?? Date.now() + 1;
   let sourceUrl = '';
   let meta = {};
   let exhausted = false;
+  let historyIncomplete = false;
   const merged = new Map();
   while (merged.size < limit) {
     if (seen.has(end)) { exhausted = true; break; }
@@ -235,42 +295,48 @@ export async function fetchYahoo(symbol, interval, limit, before) {
     let window;
     try { window = await fetchYahooWindow(symbol, interval, start, end, warnings); }
     catch (error) {
-      if (merged.size) { exhausted = true; break; }
-      throw error;
+      if (!merged.size) throw error;
+      historyIncomplete = true;
+      warnings.push(`更早一页暂未取回，可重试：${error.message}`);
+      break;
     }
     sourceUrl = sourceUrl || window.sourceUrl;
     if (!Object.keys(meta).length) meta = window.meta || {};
     const older = window.rows.filter(row => row.timestamp < end && (before == null || row.timestamp < before));
-    if (!older.length) { exhausted = true; break; }
-    const oldest = Math.min(...older.map(row => row.timestamp));
-    if (!Number.isFinite(oldest) || oldest >= end) { exhausted = true; break; }
-    for (const row of older) merged.set(row.timestamp, row);
+    const valid = normalizeCandles(older, older.length, warnings, true);
+    for (const row of valid) merged.set(row.timestamp, row);
     if (merged.size >= limit) break;
-    end = oldest;
+    if (window.atFloor || (!older.length && !intraday)) { exhausted = true; break; }
+    // 节假日、停牌或源端空值可能占据整个盘中窗口，越过该窗口继续找真实成交。
+    end = older.length ? Math.min(...older.map(row => row.timestamp)) : start;
+    if (!older.length && intraday) span = Math.min(span * 2, (interval === '1m' ? 7 : intraday.days) * DAY_MS);
     await sleep(PAGE_GAP_MS);
   }
   if (meta.instrumentType === 'CURRENCY') warnings.push('外汇成交量通常为 0，不代表全市场成交量。');
   if (meta.instrumentType === 'FUTURE') warnings.push('Yahoo 通用期货代码可能随主力/近月合约切换；不是固定交割合约的连续可交易价格。');
-  const candles = normalizeCandles([...merged.values()], limit, warnings);
+  const candles = [...merged.values()].sort((a, b) => a.timestamp - b.timestamp).slice(-limit);
+  if (!candles.length) throw new MarketDataError('该范围内没有可用的 Yahoo K 线。', 'NO_DATA', 404, {provider: 'yahoo'});
   if (exhausted && candles.length < limit) warnings.push('Yahoo 公开 K 线已到该源更早数据的尽头。');
   const last = candles.at(-1);
-  const price = numberOrNull(meta.regularMarketPrice) ?? last.close;
+  const regularPrice = numberOrNull(meta.regularMarketPrice);
   const previousClose = numberOrNull(meta.previousClose); // chartPreviousClose belongs to the range start, not the preceding day.
-  const change = numberOrNull(meta.regularMarketChange) ?? (previousClose === null ? null : price - previousClose);
-  const changePercent = numberOrNull(meta.regularMarketChangePercent) ??
-    (previousClose && change !== null ? change / previousClose * 100 : null);
+  const change = numberOrNull(meta.regularMarketChange) ?? (regularPrice === null || previousClose === null ? null : regularPrice - previousClose);
+  const changePercent = numberOrNull(meta.regularMarketChangePercent) ?? (previousClose && change !== null ? change / previousClose * 100 : null);
+  const quote = regularPrice === null
+    ? {price: last.close, timestamp: last.timestamp, previousClose: null, change: null, changePercent: null, volume: null}
+    : {price: regularPrice, timestamp: finite(meta.regularMarketTime) ? Number(meta.regularMarketTime) * 1000 : null,
+      previousClose, change, changePercent, volume: numberOrNull(meta.regularMarketVolume)};
+  if (regularPrice === null) warnings.push('Yahoo 缺少常规时段报价，显示最后一根 K 线的收盘价和 K 线时间。');
   return {
-    symbol, interval, candles,
-    quote: { price, previousClose, change, changePercent, timestamp: finite(meta.regularMarketTime) ? Number(meta.regularMarketTime) * 1000 : null,
-      volume: numberOrNull(meta.regularMarketVolume) },
+    symbol, interval, candles, quote,
     meta: {
       provider: 'yahoo', providerName: 'Yahoo Finance', sourceUrl, coverageUrl: YAHOO_COVERAGE,
-      exchange: meta.fullExchangeName || meta.exchangeName || null, currency: meta.currency || null,
+      exchange: meta.fullExchangeName || meta.exchangeName || null, currency: meta.currency || null, instrumentType:meta.instrumentType || null,
       name: meta.longName || meta.shortName || symbol, timezone: meta.exchangeTimezoneName || 'UTC',
       ...(Number.isFinite(meta.currentTradingPeriod?.regular?.start)&&Number.isFinite(meta.currentTradingPeriod?.regular?.end)&&meta.currentTradingPeriod.regular.end>meta.currentTradingPeriod.regular.start?{currentSession:{start:meta.currentTradingPeriod.regular.start*1000,end:meta.currentTradingPeriod.regular.end*1000}}:{}),
       delayMinutes: yahooDelay({ ...meta, symbol }), feedType: 'snapshot', priceBasis: 'provider-ohlc',
       fetchedAt: Date.now(), lastCandleTime: last.timestamp, requestedLimit: limit, returnedCount: candles.length,
-      exhausted, warnings,
+      exhausted, ...(historyIncomplete ? {historyIncomplete: true} : {}), warnings,
     },
   };
 }
@@ -285,7 +351,7 @@ async function fetchBinancePage(symbol, interval, before) {
     'INVALID_UPSTREAM_RESPONSE', 502, { provider: 'binance' });
   const candles = payload.map(row => ({
     timestamp: Number(row[0]), open: Number(row[1]), high: Number(row[2]), low: Number(row[3]), close: Number(row[4]),
-    volume: Number(row[5]), closeTime: Number(row[6]),
+    volume: Number(row[5]), closeTime: Number(row[6]), ...(finite(row[7]) ? { turnover: Number(row[7]) } : {}),
   })).filter(candle => Number.isFinite(candle.timestamp)).sort((a, b) => a.timestamp - b.timestamp);
   return { candles, exhausted: payload.length < 1000, meta: { provider: 'binance', sourceUrl, exhausted: payload.length < 1000 } };
 }
@@ -297,7 +363,7 @@ async function fetchBinance(symbol, interval, limit, before) {
   const warnings = ['Binance 现货公共行情快照；最后一根 K 线可能仍在形成。'];
   const [bars, tickerResult] = await Promise.allSettled([
     collectPagedCandles({
-      limit, pageSize: 1000, before, pause: () => sleep(PAGE_GAP_MS),
+      limit, pageSize: Math.min(limit,1000), before, pause: () => sleep(PAGE_GAP_MS),
       fetchPage: async ({ limit: pageLimit, endTime }) => {
         const params = new URLSearchParams({ symbol, interval: sourceInterval, limit: String(pageLimit) });
         if (endTime != null) params.set('endTime', String(endTime));
@@ -305,7 +371,7 @@ async function fetchBinance(symbol, interval, limit, before) {
         if (!Array.isArray(payload)) throw new MarketDataError(payload?.msg || 'Binance 未返回 K 线数组。',
           'INVALID_UPSTREAM_RESPONSE', 502, { provider: 'binance' });
         return payload.map(row => ({
-          timestamp: row[0], open: row[1], high: row[2], low: row[3], close: row[4], volume: row[5], closeTime: row[6],
+          timestamp: row[0], open: row[1], high: row[2], low: row[3], close: row[4], volume: row[5], closeTime: row[6], turnover: row[7],
         }));
       },
     }),
@@ -336,15 +402,18 @@ async function fetchBinance(symbol, interval, limit, before) {
 const FOUR_HOUR_NOTE = '4 小时不是该来源的原生周期。按 Unix UTC 整 4 小时边界聚合公开 1 小时 K 线：开盘取桶内第一根，收盘取最后一根，高取最高，低取最低，成交量相加。不补造缺失小时，也不按交易所交易时段对齐。';
 
 export async function fetchAggregated4h(symbol, limit, before) {
-  const aShare = /^\d{6}\.(SS|SZ)$/.test(symbol);
-  const source = aShare ? await fetchSinaCandles(symbol, '1h', 1023) : await fetchYahoo(symbol, '1h', 10000, before);
-  const grouped = aggregateCandles(source.candles, FOUR_HOURS_MS);
-  const partial = grouped.filter(bar => bar.sourceBars < 4).length;
+  // A cursor inside a bucket must not truncate that bucket and overwrite a
+  // previously complete historical OHLC. Fetch through its possible end.
+  const source = await fetchYahoo(symbol, '1h', 4 * limit + 8, before == null ? undefined : Math.min(Date.now()+1,before+FOUR_HOURS_MS));
+  const aligned = isUsEquityFeed(source.meta);
+  const grouped = aggregateCandles(source.candles, FOUR_HOURS_MS, source.meta);
+  if (grouped[0]?.timestamp < source.candles[0]?.timestamp) grouped.shift();
+  const partial = grouped.filter(bar => bar.sourceBars < (aligned ? Math.ceil((bar.closeTime+1-bar.timestamp)/3600000) : 4)).length;
   const windowed = before == null ? grouped : grouped.filter(bar => bar.timestamp < before);
-  const candles = windowed.slice(-Number(limit)).map(({ timestamp, open, high, low, close, volume }) => ({ timestamp, open, high, low, close, volume }));
-  if (candles.length < 2) throw new MarketDataError('公开 1 小时 K 线不足以聚合成 4 小时。', 'NO_DATA', 404, { provider: source.meta.provider });
+  const candles = windowed.slice(-Number(limit)).map(({sourceBars,...bar}) => bar);
+  if (!candles.length) throw new MarketDataError('公开 1 小时 K 线不足以聚合成 4 小时。', 'NO_DATA', 404, { provider: source.meta.provider });
   const last = candles.at(-1);
-  const sourceName = aShare ? '新浪公开 1 小时' : 'Yahoo Finance 公开 1 小时';
+  const sourceName = 'Yahoo Finance 公开 1 小时';
   return {
     symbol, interval: '4h', candles,
     quote: source.quote,
@@ -354,18 +423,17 @@ export async function fetchAggregated4h(symbol, limit, before) {
         sourceProvider: source.meta.provider,
         sourceInterval: '1h',
         bucket: '4h',
-        timezone: 'UTC',
-        alignment: 'unix-epoch-floor',
+        timezone: aligned ? 'America/New_York' : 'UTC',
+        alignment: aligned ? US_SESSION_ALIGNMENT : 'unix-epoch-floor',
         sourceBars: source.candles.length,
         partialBuckets: partial,
       },
       returnedCount: candles.length,
-      exhausted: Boolean(source.meta.exhausted),
+      exhausted: Boolean(source.meta.exhausted) && windowed.length <= limit,
       lastCandleTime: last.timestamp,
       warnings: [
-        `${FOUR_HOUR_NOTE} 来源：${sourceName}。`,
-        ...(aShare ? [] : ['Yahoo 1 小时请求区间为最近 2 年。']),
-        ...(partial ? [`有 ${partial} 个 4 小时桶的源 K 线少于 4 根，只保留实际返回的小时。`] : []),
+        `${aligned ? '4 小时 K 线从纽约常规开盘 09:30 分组，下一组 13:30，按交易日处理夏令时；尾组在收盘时结束。' : FOUR_HOUR_NOTE} 来源：${sourceName}。`,
+        ...(partial ? [`有 ${partial} 个聚合周期的小时数据尚未齐全，只保留实际返回的行情。`] : []),
         ...(source.meta.warnings || []),
       ],
     },
@@ -391,28 +459,27 @@ export async function fetchHistoryPage({ symbol, interval, before } = {}) {
   if (!SUPPORTED_INTERVALS.includes(interval)) throw new MarketDataError('不支持此 K 线周期。', 'INVALID_INTERVAL', 400, { supportedIntervals: SUPPORTED_INTERVALS });
   if (symbol.startsWith('TQ:')) throw new MarketDataError('账户行情的历史长度由天勤订阅决定，公开补齐不能再往前取。', 'UNSUPPORTED_HISTORY', 422);
   const cursor = candleCursor(before);
+  if (hasCryptoVenuePrefix(symbol)) return fetchVenuePage({symbol, interval, before:cursor});
   if (isWatchlistFeed(symbol)) {
     const data = await fetchWatchlistCandles({ symbol, interval, limit: 300, before: cursor });
     return { candles: data.candles, quote: data.quote, meta: data.meta, exhausted: data.meta.exhausted };
   }
   if (/^BINANCE-SPOT:[A-Z0-9]+U$/.test(symbol)) return fetchBinancePage(symbol.slice(13), interval, cursor);
-  if (isDomesticFuture(symbol) || (/^\d{6}\.(SS|SZ)$/.test(symbol) && interval !== '1w')) return fetchSinaBounded(symbol, interval, 1023, cursor);
+  if (isDomesticFuture(symbol)) return fetchSinaBounded(symbol, interval, 1023, cursor);
   if (isBinPerpSymbol(symbol)) return fetchBinPerpPage({ symbol, interval, before: cursor });
   if (isOkxSymbol(symbol)) return fetchOkxPage({ symbol, interval, before: cursor });
   if (isKrakenSymbol(symbol)) return fetchKrakenPage({ symbol, interval, before: cursor });
-  if (interval === '4h' && !isBinanceSymbol(symbol)) {
-    const source = /^\d{6}\.(SS|SZ)$/.test(symbol)
-      ? await fetchSinaBounded(symbol, '1h', 1023, cursor)
-      : await fetchYahoo(symbol, '1h', MAX_CANDLE_LIMIT, cursor);
-    return { candles: source.candles, exhausted: Boolean(source.meta.exhausted), quote: source.quote, meta: source.meta };
+  if (isLongportSymbol(symbol)) {
+    const keys = await loadKeys();
+    if (!keys) throw new MarketDataError('长桥凭据未配置，LONGPORT: 行情不可用。', 'CREDENTIALS_MISSING', 422, { provider: 'longport' });
+    const data = await fetchLongportCandles({ symbol, interval, limit: 300, before: cursor }, keys);
+    return { candles: data.candles, quote: data.quote, meta: data.meta, exhausted: data.meta.exhausted };
   }
   if (isBinanceSymbol(symbol)) return fetchBinancePage(symbol, interval, cursor);
-  const end = cursor ?? Date.now() + 1;
-  const start = Math.max(0, end - yahooSpanMs(interval, interval === '1d' || interval === '1w' ? MAX_CANDLE_LIMIT : 2));
-  const window = await fetchYahooWindow(symbol, interval, start, end);
-  const candles = window.rows.filter(row => Number.isFinite(row.timestamp) && row.timestamp < end)
-    .sort((a, b) => a.timestamp - b.timestamp);
-  return { candles, exhausted: candles.length === 0, meta: { provider: 'yahoo', sourceUrl: window.sourceUrl, exhausted: candles.length === 0 } };
+  const page = interval === '4h'
+    ? await fetchAggregated4h(symbol, MAX_CANDLE_LIMIT, cursor)
+    : await fetchYahoo(symbol, interval, MAX_CANDLE_LIMIT, cursor);
+  return { candles: page.candles, quote: page.quote, meta: page.meta, exhausted: page.meta.exhausted };
 }
 
 export async function fetchCandles({ symbol, interval = '1d', limit = 500, before } = {}) {
@@ -425,14 +492,19 @@ export async function fetchCandles({ symbol, interval = '1d', limit = 500, befor
   }
   const cursor = candleCursor(before);
   const count = Number(limit);
+  if (hasCryptoVenuePrefix(symbol)) return fetchVenueCandles({symbol, interval, limit:count, before:cursor});
   if(isWatchlistFeed(symbol))return fetchWatchlistCandles({symbol,interval,limit:count,before:cursor});
   if(/^BINANCE-SPOT:[A-Z0-9]+U$/.test(symbol)){const data=await fetchBinance(symbol.slice(13),interval,count,cursor);return {...data,symbol};}
   if(isDomesticFuture(symbol))return fetchSinaBounded(symbol,interval,count,cursor);
   if(isBinPerpSymbol(symbol))return fetchBinPerpCandles({symbol,interval,limit:count,before:cursor});
   if(isOkxSymbol(symbol))return fetchOkxCandles({symbol,interval,limit:count,before:cursor});
   if(isKrakenSymbol(symbol))return fetchKrakenCandles({symbol,interval,limit:count,before:cursor});
+  if(isLongportSymbol(symbol)){
+    const keys=await loadKeys();
+    if(!keys)throw new MarketDataError('长桥凭据未配置，LONGPORT: 行情不可用。','CREDENTIALS_MISSING',422,{provider:'longport'});
+    return fetchLongportCandles({symbol,interval,limit:count,before:cursor},keys);
+  }
   if(interval==='4h'&&!isBinanceSymbol(symbol))return fetchAggregated4h(symbol,count,cursor);
-  if(/^\d{6}\.(SS|SZ)$/.test(symbol)&&interval!=='1w')return fetchSinaBounded(symbol,interval,count,cursor);
   return isBinanceSymbol(symbol) ? fetchBinance(symbol, interval, count, cursor) : fetchYahoo(symbol, interval, count, cursor);
 }
 
@@ -443,7 +515,7 @@ function yahooSearchItem(item, catalog = SYMBOL_CATALOG) {
   const type = { EQUITY: 'stock', ETF: 'etf', CURRENCY: 'forex', FUTURE: 'futures', CRYPTOCURRENCY: 'crypto', INDEX: 'index' }[item.quoteType];
   if (!symbol || !type) return null;
   const market = type === 'index' ? 'indices' : type === 'crypto' ? 'crypto' : type === 'forex' ? 'forex' : type === 'futures' ? 'futures' :
-    /\.HK$/.test(symbol) ? 'hk' : /\.(SS|SZ)$/.test(symbol) ? 'cn' : /^[A-Z]+$/.test(symbol) ? 'us' : 'global';
+    /\.HK$/.test(symbol) ? 'hk' : /^[A-Z]+$/.test(symbol) ? 'us' : 'global';
   return { symbol, name: item.shortname || item.longname || symbol, market, type, provider: 'yahoo',
     exchange: item.exchDisp || item.exchange || null, currency: null };
 }
@@ -464,8 +536,11 @@ export async function searchSymbols(query = '', { includeDomestic = false, catal
     .sort((a,b) => Number(b.symbol === code?.symbol) - Number(a.symbol === code?.symbol));
   if (code && code.provider !== 'yahoo') {
     const known = catalog.find(item => item.symbol === code.symbol);
-    return { results: known ? [known, ...local.filter(item => item !== known)] : [{...code, name:code.symbol, direct:true}],
+    return { results: known ? [known, ...local.filter(item => item !== known)] : [{...code, name:code.name || code.symbol, direct:true}],
       meta: {provider:code.provider, warnings:known ? [] : ['代码直达：是否上市及可用历史由行情源验证。']} };
+  }
+  if (hasCryptoVenuePrefix(codeText) || /^(BITGET|GATE|KUCOIN)$/.test(codeText)) {
+    return {results:local,meta:{provider:'catalog',warnings:[]}};
   }
   const futureCode=trimmed.toUpperCase().replace(/^SINA:/,'');
   if(includeDomestic&&/^[A-Z]{1,3}\d{1,4}$/.test(futureCode)&&!local.length)return {results:[{symbol:`SINA:${futureCode}`,name:`国内期货 ${futureCode}`,market:'cn-futures',type:'futures',exchange:'SINA',currency:'CNY',provider:'sina'}],meta:{provider:'sina-code',warnings:['代码有效性由在线行情源验证。']}};

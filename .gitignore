@@ -18,6 +18,7 @@ __pycache__/
 .env.*
 *.pem
 *.key
+!tests/fixtures/notification-smtp-test.key
 id_rsa
 id_ed25519
 credentials.json
@@ -28,3 +29,12 @@ work-probe.mjs
 work-frontend-probe/
 cache/
 *.log
+backups/
+tmp/
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.db
+Thumbs.db
+research-test.txt
+sync-out.txt

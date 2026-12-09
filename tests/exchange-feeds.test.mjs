@@ -173,7 +173,9 @@ test('新浪美股 gb_ 报价解析：昨收/涨跌额/美东报价时间戳', (
   assert.equal(q.quote.high,347.82);
   assert.equal(q.quote.low,340.46);
   assert.equal(q.quote.volume,59946368);
-  assert.equal(q.quote.timestamp,parseUsMarkerTimestamp('Oct 16 07:59PM EDT'));
+  assert.equal(q.quote.timestamp,Date.parse('2026-10-16T20:00:00Z'));
+  assert.deepEqual(parseSinaQuotes(text.replace('Oct 16 04:00PM EDT',''),['AAPL']),[]);
+  assert.equal(parseUsMarkerTimestamp('Dec 31 04:00PM EST',Date.parse('2027-01-02T12:00:00Z')),Date.parse('2026-12-31T21:00:00Z'));
   assert.equal(sinaCode('NVDA'),'gb_nvda');
 });
 

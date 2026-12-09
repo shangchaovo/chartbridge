@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { evaluateAlerts, normalizePriceAlert, alertStatus } from '../src/alerts.js';
 import { resolveFeishuWebhook, sendFeishuText } from '../server/feishu.mjs';
 import { EventEmitter } from 'node:events';
-import { sendViaLarkCli, runLark } from '../server/lark-notify.mjs';
+import { channelStatus, deliverPriceNotice, runLark } from '../server/lark-notify.mjs';
 import { alertMessage, createPriceAlerts, mergeFiredAlerts } from '../server/price-alerts.mjs';
 import { QUOTE_POLL_MS } from '../server/market-hub.mjs';
 
@@ -41,6 +41,8 @@ test('saving the workspace cannot clear a trigger the server already recorded', 
   const next = { alerts: [{ id: 'a', symbol: 'BTCUSDT', direction: 'above', price: 1, firedAt: null }] };
   assert.equal(mergeFiredAlerts(previous, next).alerts[0].firedAt, 50);
   assert.equal(mergeFiredAlerts(previous, next).alerts[0].notice, 'missing_webhook');
+  const stale = { alerts: [{ id: 'a', symbol: 'BTCUSDT', direction: 'above', price: 1, firedAt: 50, triggerPrice: 2, notice: 'pending' }] };
+  assert.equal(mergeFiredAlerts(previous, stale).alerts[0].notice, 'missing_webhook');
 });
 
 test('quote arrival commits one notice when price reaches the level from below or above', async () => {
@@ -102,29 +104,99 @@ test('an alert already sitting on its price does not fire until price leaves and
   assert.equal(stored[0].firedAt, 1000);
 });
 
-test('a failed reach notice is retried without requiring another touch', async () => {
+test('a failed remote notice retries without delaying or repeating the local alert', async () => {
   let stored = [{ id: 'a', symbol: 'INTC', direction: 'below', price: 85.38, firedAt: null }];
-  let now = 1_000;
   let commits = false;
-  const sent = [];
+  const sent = [], published = [];
   const service = createPriceAlerts({
     readState: async () => ({ alerts: stored }),
     updateAlerts: async fired => { stored = stored.map(alert => fired.find(item => item.id === alert.id) || alert); },
     deliver: async (_alert, price) => { sent.push(price); return commits ? { commit: true, notice: 'feishu' } : { commit: false }; },
-    clock: () => now,
+    publish: event => published.push(event),
+    clock: () => 1_000,
+    retryMs: 15,
   });
   await service.scan([{ type: 'quote', symbol: 'INTC', quote: { price: 89.85 } }]);
   await service.scan([{ type: 'quote', symbol: 'INTC', quote: { price: 85.2 } }]);
   assert.deepEqual(sent, [85.2]);
-  assert.equal(stored[0].firedAt, null);
-  await service.scan([{ type: 'quote', symbol: 'INTC', quote: { price: 85.1 } }]);
-  assert.deepEqual(sent, [85.2]);
-  now = 20_000;
+  assert.equal(stored[0].firedAt, 1_000);
+  assert.equal(stored[0].notice, 'pending');
+  assert.equal(published.length, 1);
   commits = true;
-  await service.scan([{ type: 'quote', symbol: 'INTC', quote: { price: 85.1 } }]);
+  await new Promise(resolve => setTimeout(resolve, 40));
   assert.deepEqual(sent, [85.2, 85.2]);
-  assert.equal(stored[0].firedAt, 20_000);
+  assert.equal(stored[0].firedAt, 1_000);
   assert.equal(stored[0].triggerPrice, 85.2);
+  assert.equal(stored[0].notice, 'feishu');
+  assert.equal(published.length, 1);
+  service.close();
+});
+
+test('a slow remote delivery cannot hold up other triggered alerts', async () => {
+  let stored = [
+    { id: 'a', symbol: 'BTCUSDT', direction: 'reach', price: 10, firedAt: null },
+    { id: 'b', symbol: 'ETHUSDT', direction: 'reach', price: 20, firedAt: null },
+  ];
+  const published = [];
+  let finish;
+  const remote = new Promise(resolve => { finish = resolve; });
+  const service = createPriceAlerts({
+    readState: async () => ({ alerts: stored }),
+    updateAlerts: async fired => { stored = stored.map(alert => fired.find(item => item.id === alert.id) || alert); },
+    deliver: async () => remote,
+    publish: event => published.push(event),
+    clock: () => 2_000,
+  });
+  await service.scan([{ type: 'quote', symbol: 'BTCUSDT', quote: { price: 9 } }, { type: 'quote', symbol: 'ETHUSDT', quote: { price: 19 } }]);
+  await service.scan([{ type: 'quote', symbol: 'BTCUSDT', quote: { price: 10 } }, { type: 'quote', symbol: 'ETHUSDT', quote: { price: 20 } }]);
+  assert.deepEqual(published.map(event => event.alert.id), ['a', 'b']);
+  assert.deepEqual(stored.map(alert => [alert.firedAt, alert.notice]), [[2_000, 'pending'], [2_000, 'pending']]);
+  finish({ commit: true, notice: 'feishu' });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(stored.map(alert => alert.notice), ['feishu', 'feishu']);
+  service.close();
+});
+
+test('pending remote delivery resumes from persisted state after service restart', async () => {
+  let stored = [{ id: 'a', symbol: 'BTCUSDT', direction: 'reach', price: 10, firedAt: 123, triggerPrice: 10.2, notice: 'pending' }];
+  const sent = [], published = [];
+  const service = createPriceAlerts({
+    readState: async () => ({ alerts: stored }),
+    updateAlerts: async fired => { stored = stored.map(alert => fired.find(item => item.id === alert.id) || alert); },
+    deliver: async (_alert, price) => { sent.push(price); return { commit: true, notice: 'feishu' }; },
+    publish: event => published.push(event),
+  });
+  await service.recover();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(sent, [10.2]);
+  assert.equal(stored[0].notice, 'feishu');
+  assert.deepEqual(published, []);
+  service.close();
+});
+
+test('a temporary trigger storage failure retries without waiting for another quote', async () => {
+  let stored = [{ id: 'a', symbol: 'BTCUSDT', direction: 'reach', price: 10, firedAt: null }];
+  let failed = false;
+  const published = [];
+  const service = createPriceAlerts({
+    readState: async () => ({ alerts: stored }),
+    updateAlerts: async (fired, { kind }) => {
+      if (kind === 'trigger' && !failed) { failed = true; throw new Error('temporary storage failure'); }
+      stored = stored.map(alert => fired.find(item => item.id === alert.id) || alert);
+    },
+    deliver: async () => ({ commit: true, notice: 'local' }),
+    publish: event => published.push(event),
+    clock: () => 123,
+    retryMs: 15,
+  });
+  await service.scan([{ type: 'quote', symbol: 'BTCUSDT', quote: { price: 9 } }]);
+  await service.scan([{ type: 'quote', symbol: 'BTCUSDT', quote: { price: 11 } }]);
+  assert.equal(stored[0].firedAt, null);
+  await new Promise(resolve => setTimeout(resolve, 40));
+  assert.equal(stored[0].firedAt, 123);
+  assert.equal(stored[0].triggerPrice, 11);
+  assert.equal(published.length, 1);
+  service.close();
 });
 
 test('feishu webhook is refused unless it is a bot hook, and a missing hook is not reported as sent', async () => {
@@ -143,23 +215,37 @@ test('feishu webhook is refused unless it is a bot hook, and a missing hook is n
   assert.equal(options.redirect, 'error');
 });
 
-test('lark-cli delivery counts as sent only when the CLI returns a message id', async () => {
+test('the pinned trading bot sends to its own chat and requires a Feishu receipt', async () => {
+  const bot = { profile: 'business-notify', appId: 'cli_test', chatId: 'oc_trading', name: 'Trading 信号' };
+  const readConfig = () => ({ feishuBot: bot, feishuWebhook: 'https://open.feishu.cn/open-apis/bot/v2/hook/abc-def-123' });
   const calls = [];
-  const run = async args => {
+  const run = async (args, { env }) => {
+    assert.equal(env.HERMES_HOME, undefined);
+    assert.equal(env.HERMES_SESSION_PROFILE, undefined);
+    assert.equal(env.OPENCLAW_HOME, undefined);
+    assert.deepEqual(args.slice(0, 2), ['--profile', bot.profile]);
     calls.push(args);
-    if (args[0] === 'auth') return { code: 0, stdout: JSON.stringify({ identities: { user: { available: true, openId: 'ou_test', userName: 'Tester' }, bot: { available: false } } }), stderr: '' };
-    return { code: 0, stdout: JSON.stringify({ ok: true, data: { message_id: 'om_test' } }), stderr: '' };
+    if (args[2] === 'auth') return { code: 0, stdout: JSON.stringify({ appId: bot.appId, identities: { user: { available: true }, bot: { available: true } } }) };
+    return { code: 0, stdout: JSON.stringify({ ok: true, data: { message_id: 'om_test', chat_id: bot.chatId } }) };
   };
-  const sent = await sendViaLarkCli('【测试】山海', { run, idempotencyKey: 'k' });
-  assert.equal(sent.sent, true);
+  const options = { readConfig, run, idempotencyKey: 'k', env: { HERMES_HOME: 'old', HERMES_SESSION_PROFILE: 'default', OPENCLAW_HOME: 'other' } };
+  const sent = await deliverPriceNotice('【测试】图桥', options);
+  assert.equal(sent.commit, true);
   assert.equal(sent.messageId, 'om_test');
-  assert.equal(sent.channel, 'lark-cli-user');
-  assert.deepEqual(calls[1].slice(0, 4), ['im', '+messages-send', '--as', 'user']);
-  const missingId = await sendViaLarkCli('【测试】山海', { run: async args => args[0] === 'auth' ? run(args) : { code: 0, stdout: JSON.stringify({ ok: true, data: {} }), stderr: '' } });
-  assert.equal(missingId.sent, false);
-  const unavailable = await sendViaLarkCli('【测试】山海', { run: async () => ({ code: 0, stdout: JSON.stringify({ identities: { user: { available: false, openId: 'ou_test' }, bot: { available: false } } }), stderr: '' }) });
-  assert.equal(unavailable.sent, false);
+  assert.equal(sent.channel, 'lark-cli-bot');
+  assert.deepEqual(calls[1].slice(2, 8), ['im', '+messages-send', '--as', 'bot', '--chat-id', bot.chatId]);
+  assert.match((await channelStatus(options)).label, /Trading 信号/);
+  for (const data of [{}, { message_id: 'om_test', chat_id: 'oc_other' }]) {
+    const partial = await deliverPriceNotice('test', { ...options, run: (args, opts) => args[2] === 'auth' ? run(args, opts) : { code: 0, stdout: JSON.stringify({ ok: true, data }) } });
+    assert.equal(partial.commit, false);
+  }
+  const unavailable = await deliverPriceNotice('test', { ...options, run: async args => {
+    assert.equal(args[2], 'auth');
+    return { code: 0, stdout: JSON.stringify({ appId: 'cli_other', identities: { bot: { available: true } } }) };
+  } });
   assert.equal(unavailable.reason, 'cli_unavailable');
+  const missing = await deliverPriceNotice('test', { readConfig: () => ({}), env: {}, run: () => assert.fail('used the default CLI identity') });
+  assert.equal(missing.sent, false);
 });
 
 test('lark-cli is started without a shell and refuses command-line breakout text', async () => {

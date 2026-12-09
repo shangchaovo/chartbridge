@@ -25,7 +25,7 @@ const rows = enrichBinanceAssets(mergeCatalog([...SYMBOL_CATALOG, ...FUTURES_CAT
 if (live.results?.length) await writeFile(new URL('../data/public-catalog.json', import.meta.url), JSON.stringify({ ...live, results: enrichBinanceAssets(live.results, assetPayload) }));
 for (const symbol of workspace.watchlist || []) if (!rows.some(row => row.symbol === symbol)) rows.push({ symbol, name: symbol, market: 'us', type: 'stock', provider: 'yahoo' });
 const bySymbol = new Map(rows.map(row => [row.symbol, row]));
-const indices = { '^GSPC': 'SP:SPX', '^IXIC': 'NASDAQ:IXIC', '^DJI': 'DJ:DJI', '^HSI': 'HSI:HSI', '000001.SS': 'SSE:000001', '399001.SZ': 'SZSE:399001', '000300.SS': 'SSE:000300', '000016.SS': 'SSE:000016', '000905.SS': 'SSE:000905', '000688.SS': 'SSE:000688', '399006.SZ': 'SZSE:399006', '^HSCE': 'HSI:HSCEI', '^NDX': 'NASDAQ:NDX', '^VIX': 'CBOE:VIX', '^FTSE': 'FTSE:UKX', '^GDAXI': 'XETR:DAX', '^FCHI': 'EURONEXT:PX1', '^N225': 'TVC:NI225', '^KS11': 'KRX:KOSPI', '^TWII': 'TWSE:TAIEX', '^AXJO': 'ASX:XJO' };
+const indices = { '^GSPC': 'SP:SPX', '^IXIC': 'NASDAQ:IXIC', '^DJI': 'DJ:DJI', '^HSI': 'HSI:HSI', '000001.SS': 'SSE:000001', '399001.SZ': 'SZSE:399001', '000300.SS': 'SSE:000300', '000016.SS': 'SSE:000016', '000905.SS': 'SSE:000905', '000688.SS': 'SSE:000688', '399006.SZ': 'SZSE:399006', '^HSCE': 'HSI:HSCEI', '^NDX': 'NASDAQ:NDX', '^VIX': 'CBOE:VIX', '^FTSE': 'FTSE:UKX', '^GDAXI': 'XETR:DAX', '^FCHI': 'EURONEXT:PX1', '^N225': 'TVC:NI225', '^KS11': 'KRX:KOSPI', '^TWII': 'TWSE:TAIEX', '^AXJO': 'ASX:XJO', '^SOX': 'NASDAQ:SOX', '^NYA': 'NYSE:NYA', '^HSTE': 'HSI:HSTECH', '^STOXX50E': 'STOXX:SX5E', '^SSMI': 'SIX:SMI', '^NSEI': 'NSE:NIFTY', '^BSESN': 'BSE:SENSEX', '^STI': 'TVC:STI', '^JKSE': 'IDX:COMPOSITE' };
 const aliases = new Map();
 function stockTickers(symbol, row = bySymbol.get(symbol)) {
   if (row?.market === 'hk') return [`HKEX:${Number(symbol.split('.')[0])}`];
@@ -67,6 +67,9 @@ for (const [symbol, candidates] of aliases) {
   const match = candidates.map(ticker => metadata.get(ticker)).find(item => item?.logo);
   if (match) chosen.set(symbol, match);
 }
+// The scan endpoint intermittently omits tickers; S3 slugs are public so fall back manually.
+const manualSlugs = { EA: 'electronic-arts', RBLX: 'roblox', U: 'unity', TWLO: 'twilio', DELL: 'dell', RIVN: 'rivian', NET: 'cloudflare' };
+for (const [symbol, slug] of Object.entries(manualSlugs)) if (!chosen.has(symbol)) chosen.set(symbol, { ticker: symbol, logo: slug });
 const assets = new Map((old.assets || []).map(asset => [asset.logo, asset]));
 const files = new Map(), failures = [];
 const unique = [...new Set([...chosen.values()].map(item => item.logo))];

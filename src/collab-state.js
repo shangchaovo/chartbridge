@@ -1,10 +1,12 @@
-export const CHART_FIELDS = ['symbol','interval','chartType','indicators','indicatorParams','pineCode'];
+export const CHART_FIELDS = ['symbol','interval','chartType','pineCode'];
+const VIEW_LWW_FIELDS = new Set(['symbol','interval','chartType']);
+export const MAX_SHARED_DRAWINGS = 2000;
 const clone = value => structuredClone(value);
 const stable = value => value&&typeof value==='object'?Array.isArray(value)?value.map(stable):Object.fromEntries(Object.keys(value).sort().filter(k=>!['author','updatedAt'].includes(k)).map(k=>[k,stable(value[k])])):value;
 const same = (a,b) => JSON.stringify(stable(a))===JSON.stringify(stable(b));
 
 export function chartStateFromWorkspace(value={}) {
-  const state = {symbol:'BTCUSDT',interval:'1d',chartType:'candle_solid',indicators:['EMA','VOL'],indicatorParams:{EMA:[12,26]},pineCode:'//@version=6\nindicator("Close", overlay=true)\nplot(close)'};
+  const state = {symbol:'BTCUSDT',interval:'1d',chartType:'candle_solid',pineCode:'//@version=6\nindicator("Close", overlay=true)\nplot(close)'};
   for (const key of CHART_FIELDS) if (value[key]!==undefined) state[key]=clone(value[key]);
   state.drawings=clone(value.drawings||{});state.notes=clone(value.notes||{});
   return state;
@@ -42,13 +44,15 @@ export function chartStateAfterOperations(base,operations){
 // draft visible and blocks publication until the human explicitly resolves it.
 export function mergeChartStates(base, local, remote) {
   const merged=clone(remote),conflicts=[];
-  function choose(path,b,l,r){
+  delete merged.indicators;
+  delete merged.indicatorParams;
+  function choose(path,b,l,r,{lww=false}={}){
     if(same(l,b))return clone(r);
     if(same(l,r))return clone(r);
-    if(!same(r,b)&&!same(l,r))conflicts.push(path);
+    if(!same(r,b)&&!same(l,r)&&!lww)conflicts.push(path);
     return l===undefined?undefined:clone(l);
   }
-  for(const field of CHART_FIELDS)merged[field]=choose(field,base[field],local[field],remote[field]);
+  for(const field of CHART_FIELDS)merged[field]=choose(field,base[field],local[field],remote[field],{lww:VIEW_LWW_FIELDS.has(field)});
   merged.drawings={};
   for(const key of new Set([...Object.keys(base.drawings||{}),...Object.keys(local.drawings||{}),...Object.keys(remote.drawings||{})])){
     const maps=[base,local,remote].map(v=>new Map((v.drawings?.[key]||[]).map(d=>[d.id,d])));

@@ -58,7 +58,7 @@ function run(command, parameters, extra = {}) {
     if (log !== null) closeSync(log); process.exit(result.status || 1);
   }
 }
-const packages = ['pinets', 'klinecharts', '@modelcontextprotocol/server', '@modelcontextprotocol/node', 'ws', 'zod'];
+const packages = ['pinets', 'klinecharts', '@modelcontextprotocol/server', '@modelcontextprotocol/node', 'ws', 'zod', '@mathieuc/tradingview', 'chrome-remote-interface', 'nodemailer'];
 if (packages.some(name => !existsSync(join(root, 'node_modules', name, 'package.json')))) {
   console.log('正在安装本机自己的依赖…');
   if (process.platform === 'win32') {

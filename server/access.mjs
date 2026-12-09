@@ -26,10 +26,12 @@ export async function createAccess(dataDir,port,host,extraHosts=[]){
   function principal(req){
     const auth=req.headers.authorization;
     if(auth){const role=tokenRole(auth.replace(/^Bearer\s+/i,''));return role?{role,local:false,kind:'human'}:null;}
-    const cookie=req.headers.cookie?.split(';').map(x=>x.trim()).find(x=>x.startsWith('shanhai_session='))?.slice('shanhai_session='.length);
-    if(cookie){const session=sessions.get(cookie);if(session?.expires>Date.now())return {role:session.role,local:false,kind:'human'};sessions.delete(cookie);}
+    // 本机与 tailnet 对端凭网络位置即可信：浏览器里遗留的旧凭据会话（例如先登录过
+    // 只读凭据）不能把它们降级成 reader，否则对端终端会永远卡在只读、无法创建警报。
     if(local(req))return {role:'owner',local:true,kind:'human'};
     if(tailnet(req))return {role:'owner',local:false,kind:'human'};
+    const cookie=req.headers.cookie?.split(';').map(x=>x.trim()).find(x=>x.startsWith('shanhai_session='))?.slice('shanhai_session='.length);
+    if(cookie){const session=sessions.get(cookie);if(session?.expires>Date.now())return {role:session.role,local:false,kind:'human'};sessions.delete(cookie);}
     return null;
   }
   return {local,allowed,principal,credentials,

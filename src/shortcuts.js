@@ -2,7 +2,7 @@
 // without a chart. Labels stay in Chinese because the terminal UI is Chinese.
 // Shift-drag measuring is a mouse gesture, not a rebindable keyboard shortcut.
 export const SHORTCUT_STORAGE_KEY = 'shanhai-shortcuts';
-export const MEASURE_GESTURE = {id:'measure', label:'时间与价格区间', display:'Shift，再点两下'};
+export const MEASURE_GESTURE = {id:'measure', label:'时间与价格区间', display:'Shift，再点两下（点起点、点终点）'};
 
 export const SHORTCUTS = [
   {id:'search', label:'搜索品种', display:'/'},
@@ -38,6 +38,7 @@ export const SHORTCUTS = [
   {id:'hide', label:'隐藏或显示全部画线', display:'Ctrl Alt H'},
   {id:'lock', label:'锁定或解锁全部画线', display:'Alt L'},
   {id:'indicators', label:'打开技术指标', display:'Ctrl/⌘ I'},
+  {id:'portfolio-analysis', label:'分析当前图表', display:'Shift+I'},
   {id:'fit', label:'适应图表', display:'Alt G'},
   {id:'pan-left', label:'向左平移', display:'←'},
   {id:'pan-right', label:'向右平移', display:'→'},
@@ -83,6 +84,7 @@ const DEFAULT_CHORDS = {
   hide:[chord('h', true, false, true)],
   lock:[chord('l', true)],
   indicators:[chord('i', false, false, true)],
+  'portfolio-analysis':[chord('i', false, true)],
   fit:[chord('g', true)],
   'pan-left':[chord('ArrowLeft'), chord('ArrowLeft', false, true)],
   'pan-right':[chord('ArrowRight'), chord('ArrowRight', false, true)],
@@ -106,7 +108,7 @@ const NAMED_KEYS = {escape:'Escape', delete:'Delete', backspace:'Backspace', arr
 
 function typingTarget(event) {
   const node = event.target;
-  return Boolean(node?.closest?.('input,textarea,select,[contenteditable="true"]'));
+  return Boolean(node?.isContentEditable || node?.closest?.('input,textarea,select,[contenteditable="true"],[role="textbox"]'));
 }
 
 export function normalizeKey(key) {
@@ -203,6 +205,7 @@ function matchDefault(event) {
   if (event.altKey && !mod && !event.shiftKey && lower === 'r') return 'reset';
   if (event.altKey && !mod && !event.shiftKey && lower === 'a') return 'alert';
   if (!mod && !event.altKey && event.shiftKey && lower === 't') return 'lock-cursor';
+  if (!mod && !event.altKey && event.shiftKey && lower === 'i') return 'portfolio-analysis';
   if (event.altKey && !mod && !event.shiftKey && {t:'trend', h:'horizontal', v:'vertical', c:'cross', f:'fib', n:'note', l:'lock', g:'fit', y:'ray', e:'extended', p:'channel', w:'price-channel', o:'circle', k:'price-line', u:'price-range'}[lower]) return {t:'trend', h:'horizontal', v:'vertical', c:'cross', f:'fib', n:'note', l:'lock', g:'fit', y:'ray', e:'extended', p:'channel', w:'price-channel', o:'circle', k:'price-line', u:'price-range'}[lower];
   if (!mod && !event.altKey && key === '/') return 'search';
   if (!mod && !event.altKey && key === 'ArrowLeft') return 'pan-left';

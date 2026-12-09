@@ -1,7 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { EventEmitter } from 'node:events';
-import { createHash } from 'node:crypto';
-import { chartStateFromWorkspace, CHART_FIELDS } from '../src/collab-state.js';
+import { createHash, randomUUID } from 'node:crypto';
+import { studyScope } from '../src/agent-study-range.js';
+import { chartStateFromWorkspace, CHART_FIELDS, MAX_SHARED_DRAWINGS } from '../src/collab-state.js';
 import { SAVED_DRAWING_TYPES } from '../src/drawing-catalog.js';
 import { isFreehand, MAX_FREEHAND_POINTS } from '../src/freehand.js';
 import { isPath, MAX_PATH_POINTS, pathSettings } from '../src/path-drawing.js';
@@ -19,8 +20,9 @@ function safeJson(value,depth=0){
   if(depth>12)fail('图表参数嵌套过深。');
   if(value&&typeof value==='object')for(const [key,child] of Object.entries(value)){if(forbidden.has(key))fail('图表参数包含无效属性。');safeJson(child,depth+1);}
 }
+const LEGACY_CHART_FIELDS=new Set(['indicators','indicatorParams']);
 function checkField(field,value){
-  if(!CHART_FIELDS.includes(field))fail('不能修改该工作区字段。');
+  if(!CHART_FIELDS.includes(field)&&!LEGACY_CHART_FIELDS.has(field))fail('不能修改该工作区字段。');
   if(field==='symbol')symbol(value);
   if(field==='interval'&&!intervals.has(value))fail('K线周期无效。');
   if(field==='chartType'&&!['candle_solid','line','area','ohlc','candle_hollow'].includes(value))fail('图表类型无效。');
@@ -61,16 +63,50 @@ export class SharedCharts extends EventEmitter {
   constructor(path,initial={}){
     super();this.initial=chartStateFromWorkspace(initial);this.db=new DatabaseSync(path);
     this.db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS charts(room TEXT PRIMARY KEY,revision INTEGER NOT NULL,state TEXT NOT NULL,updated INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS changes(room TEXT NOT NULL,revision INTEGER NOT NULL,batch TEXT NOT NULL,hash TEXT NOT NULL,actor TEXT NOT NULL,operations TEXT NOT NULL,created INTEGER NOT NULL,PRIMARY KEY(room,revision),UNIQUE(room,batch));');
+    this.db.exec('CREATE TABLE IF NOT EXISTS agent_study_ranges(symbol TEXT NOT NULL, interval TEXT NOT NULL, scope TEXT NOT NULL, sample_end INTEGER NOT NULL, generated INTEGER NOT NULL, report TEXT NOT NULL, PRIMARY KEY(symbol,interval,scope))');
+    this.db.exec('CREATE TABLE IF NOT EXISTS tradingview_library (id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL)');
+    if (this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='agent_studies'").get()) {
+      this.db.exec("INSERT OR IGNORE INTO agent_study_ranges SELECT symbol,interval,'bars:180',sample_end,coalesce(json_extract(report,'$.computedAt'),0),report FROM agent_studies");
+    }
+  }
+  agentStudy(symbol,interval,range) {
+    const row=this.db.prepare('SELECT report FROM agent_study_ranges WHERE symbol=? AND interval=? AND scope=?').get(symbol,interval,studyScope(range));
+    return row ? JSON.parse(row.report) : null;
+  }
+  agentStudyWindows(symbol,interval) {
+    return this.db.prepare("SELECT json_extract(report,'$.range') AS selection FROM agent_study_ranges WHERE symbol=? AND interval=? AND scope LIKE 'view:%' ORDER BY generated DESC LIMIT 12")
+      .all(symbol,interval).map(row=>JSON.parse(row.selection));
+  }
+  saveAgentStudy(report) {
+    const {symbol,interval,sample,computedAt,range}=report;
+    const update=this.db.prepare('INSERT INTO agent_study_ranges VALUES(?,?,?,?,?,?) ON CONFLICT(symbol,interval,scope) DO UPDATE SET sample_end=excluded.sample_end, generated=excluded.generated, report=excluded.report WHERE (excluded.sample_end,excluded.generated)>=(agent_study_ranges.sample_end,agent_study_ranges.generated)')
+      .run(symbol,interval,studyScope(range),sample.to,computedAt,JSON.stringify(report));
+    if (!update.changes) return this.agentStudy(symbol,interval,range);
+    this.emit('agent-study',{symbol,interval,computedAt,range});
+    return report;
   }
   get(room='main'){
     id(room,'协作房间');let row=this.db.prepare('SELECT * FROM charts WHERE room=?').get(room);
     if(!row){this.db.prepare('INSERT INTO charts VALUES(?,0,?,?)').run(room,JSON.stringify(this.initial),Date.now());row=this.db.prepare('SELECT * FROM charts WHERE room=?').get(room);}
     return {roomId:room,revision:row.revision,state:JSON.parse(row.state),updatedAt:row.updated};
   }
-  apply(room,{baseRevision,batchId,operations,actor},principal){
+  tradingViewLibrary(){
+    const row=this.db.prepare('SELECT value FROM tradingview_library WHERE id=1').get();
+    return row ? JSON.parse(row.value) : {lists:[],charts:[]};
+  }
+  importTradingView({library,operations,baseRevision},principal){
+    if(principal.role!=='owner'||!principal.local)fail('TradingView 导入只能在本机执行。',403);
+    if(!operations.length){this.#saveTradingViewLibrary(library);return;}
+    this.#apply('main',{baseRevision,batchId:randomUUID(),operations,actor:{id:'tradingview-import',name:'TradingView 导入'}},principal,library);
+  }
+  #saveTradingViewLibrary(library){
+    this.db.prepare('INSERT INTO tradingview_library VALUES(1,?) ON CONFLICT(id) DO UPDATE SET value=excluded.value').run(JSON.stringify(library));
+  }
+  apply(room,batch,principal){return this.#apply(room,batch,principal);}
+  #apply(room,{baseRevision,batchId,operations,actor},principal,library){
     id(room,'协作房间');id(batchId,'操作批次');
     if(!Number.isSafeInteger(baseRevision)||baseRevision<0)fail('baseRevision 必须是读取图表时的版本号。');
-    if(!Array.isArray(operations)||!operations.length||operations.length>100)fail('每批需要 1 至 100 项修改。');
+    if(!Array.isArray(operations)||!operations.length||operations.length>(library?MAX_SHARED_DRAWINGS:100))fail('画线操作批次超过保存上限或为空。');
     safeJson(operations);const hash=createHash('sha256').update(JSON.stringify({baseRevision,operations})).digest('hex');
     const identity={id:id(actor?.id||'anonymous','编辑者 ID'),name:String(actor?.name||'未命名').slice(0,80),kind:principal.kind||'human',role:principal.role};
     if(!['editor','owner'].includes(principal.role))fail('只读凭据不能修改图表。',403);
@@ -93,10 +129,11 @@ export class SharedCharts extends EventEmitter {
         }else if(operation.type==='remove_note'){id(operation.id);delete next.notes[operation.id];}
         else fail('未知图表操作。');
       }
-      if(Object.values(next.drawings).reduce((sum,items)=>sum+items.length,0)>2000||Object.keys(next.notes).length>500)fail('协作图表达到保存上限，请清理不再需要的画线或批注。');
+      if(Object.values(next.drawings).reduce((sum,items)=>sum+items.length,0)>MAX_SHARED_DRAWINGS||Object.keys(next.notes).length>500)fail('协作图表达到保存上限，请清理不再需要的画线或批注。');
       const at=Date.now(),revision=current.revision+1;
       this.db.prepare('UPDATE charts SET revision=?,state=?,updated=? WHERE room=?').run(revision,JSON.stringify(next),at,room);
       this.db.prepare('INSERT INTO changes VALUES(?,?,?,?,?,?,?)').run(room,revision,batchId,hash,JSON.stringify(identity),JSON.stringify(operations),at);
+      if(library)this.#saveTradingViewLibrary(library);
       this.db.exec('COMMIT');result={roomId:room,revision,state:next,updatedAt:at,actor:identity,batchId};
     }catch(error){this.db.exec('ROLLBACK');throw error;}
     this.emit('change',result);return result;
