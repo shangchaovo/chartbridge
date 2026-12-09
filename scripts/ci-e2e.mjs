@@ -256,6 +256,43 @@ async function seedIsolatedCandles(dataDir) {
     });
   }
 
+  // Seed ETHUSDT (1h/4h/1d) so multi-symbol dual-chart E2E can switch right pane offline cleanly
+  for (const [ethInterval, stepMs, count] of [['1h', 3_600_000, 220], ['4h', 14_400_000, 180], ['1d', 86_400_000, 180]]) {
+    const rawBars = generateDeterministicBars(count, stepMs, now);
+    const ethBars = rawBars.map((b) => ({
+      ...b,
+      open: Number((b.open / 28).toFixed(2)),
+      high: Number((b.high / 28).toFixed(2)),
+      low: Number((b.low / 28).toFixed(2)),
+      close: Number((b.close / 28).toFixed(2)),
+    }));
+    const ethLast = ethBars.at(-1);
+    const ethPrev = ethBars.at(-2);
+    await store.merge({
+      symbol: 'ETHUSDT',
+      interval: ethInterval,
+      bars: ethBars,
+      exhausted: true,
+      quote: {
+        symbol: 'ETHUSDT',
+        price: ethLast.close,
+        open: ethLast.open,
+        high: ethLast.high,
+        low: ethLast.low,
+        prevClose: ethPrev.close,
+        volume: ethLast.volume,
+        timestamp: now,
+      },
+      feed: {
+        provider: 'ci-seed',
+        exchange: 'BINANCE',
+        timezone: 'Asia/Shanghai',
+        warnings: [],
+        exhausted: true,
+      },
+    });
+  }
+
   // Also seed 1d candles for related BTC sibling symbols so offline related-chart
   // thumbnails & level-transfer previews return 200 OK instead of upstream 502.
   const siblingSymbols = [
@@ -2224,6 +2261,113 @@ async function runE2eSuite() {
       await clearAllDrawings();
 
       return `blank Shift-ruler (bar ${measureMeta.startIdx}→${measureMeta.endIdx}), right-click H-line, #drawing-alert touch alert & 1:1 pan/zoom verified`;
+    });
+
+    // =========================================================================
+    // (J) Independent Multi-Symbol Dual-Chart (secondarySymbol, Right-Pane Legend/
+    //     Watermark/Drawings, Active Pane Focus & Watchlist Targeting)
+    // =========================================================================
+    await runSection('J. Independent multi-symbol dual-chart (legend, drawings, pane focus & sync)', async () => {
+      await setMagnetMode('normal');
+      await clearAllDrawings();
+
+      // 1. Create a saved horizontal line on BTCUSDT 1d so the right dual-chart pane mirrors it
+      const box = await getCandlePaneBox();
+      await selectTool('horizontalStraightLine');
+      await mouseClick(box.left + box.width * 0.45, box.top + box.height * 0.42);
+      await waitFor(async () => (await getSavedDrawings()).some((d) => d.name === 'horizontalStraightLine'), {
+        timeoutMs: 5000,
+        label: 'BTCUSDT H-line created for dual-chart mirror test',
+      });
+
+      // 2. Toggle dual-chart mode ON
+      await clickSelector('#layout-button');
+      await waitFor(() => evalJs(`(() => {
+        const area = document.querySelector('#chart-area');
+        const sec = document.querySelector('#chart-secondary');
+        const legend = document.querySelector('#secondary-controls.secondary-legend, .secondary-legend');
+        const price = document.querySelector('#secondary-price')?.textContent?.trim() || '';
+        const ohlc = document.querySelector('#secondary-ohlc')?.textContent?.trim() || '';
+        const wm = document.querySelector('#secondary-watermark')?.textContent?.trim() || '';
+        const mark = document.querySelector('#secondary-symbol-button .symbol-mark');
+        const count = Number(sec?.dataset?.drawingCount || 0);
+        return Boolean(
+          area?.classList.contains('dual')
+          && sec && !sec.classList.contains('hidden')
+          && legend && mark
+          && /[0-9]/.test(price)
+          && /[0-9]/.test(ohlc)
+          && wm.includes('BTCUSDT')
+          && count >= 1
+        );
+      })()`), {
+        timeoutMs: 10_000,
+        label: 'dual-chart right pane legend, icon, price/OHLC, watermark & mirrored drawing',
+      });
+
+      // 3. Focus the right pane by clicking inside #chart-secondary -> verify .pane-focused
+      const secBox = await evalJs(`(() => {
+        const r = document.querySelector('#chart-secondary').getBoundingClientRect();
+        return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.55 };
+      })()`);
+      await mouseClick(secBox.x, secBox.y);
+      await waitFor(() => evalJs(`Boolean(document.querySelector('#chart-secondary')?.classList.contains('pane-focused'))`), {
+        timeoutMs: 4000,
+        label: '#chart-secondary focused (.pane-focused)',
+      });
+
+      // 4. Open Watchlist sidebar and click ETHUSDT -> Left stays BTCUSDT, Right switches independently to ETHUSDT
+      await clickSelector('#sidebar-watchlist');
+      const ethRowPos = await waitFor(() => evalJs(`(() => {
+        const rows = [...document.querySelectorAll('#watchlist .watch-row')];
+        const ethRow = rows.find((r) => (r.textContent || '').includes('ETHUSDT'));
+        if (!ethRow) return null;
+        const r = ethRow.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 ? { x: r.left + r.width * 0.35, y: r.top + r.height * 0.5 } : null;
+      })()`), { timeoutMs: 5000, label: 'ETHUSDT row visible in watchlist' });
+      await mouseClick(ethRowPos.x, ethRowPos.y);
+
+      await waitFor(() => evalJs(`(() => {
+        const leftSym = document.querySelector('#symbol-label')?.textContent?.trim() || '';
+        const rightBtn = document.querySelector('#secondary-symbol-button')?.textContent?.trim() || '';
+        const rightWm = document.querySelector('#secondary-watermark')?.textContent?.trim() || '';
+        const linkBtn = document.querySelector('#secondary-link-button')?.textContent?.trim() || '';
+        const rightPrice = document.querySelector('#secondary-price')?.textContent?.trim() || '';
+        const secSel = [...document.querySelectorAll('#watchlist .watch-row.secondary-selected')]
+          .some((r) => (r.textContent || '').includes('ETHUSDT'));
+        return Boolean(
+          leftSym.includes('BTCUSDT')
+          && rightBtn.includes('ETHUSDT')
+          && rightWm.includes('ETHUSDT')
+          && linkBtn === '独立'
+          && /[0-9]/.test(rightPrice)
+          && secSel
+        );
+      })()`), {
+        timeoutMs: 8000,
+        label: 'Right pane switched independently to ETHUSDT while Left stayed BTCUSDT',
+      });
+
+      // 5. Verify secondarySymbol='ETHUSDT' persisted in /api/workspace-sync (or /api/state)
+      await waitFor(async () => {
+        const syncRes = await fetch(`${baseUrl}/api/workspace-sync`);
+        const syncJson = syncRes.ok ? await syncRes.json() : null;
+        if (syncJson?.fields?.secondarySymbol === 'ETHUSDT') return true;
+        const st = await getWorkspaceState();
+        return st?.secondarySymbol === 'ETHUSDT';
+      }, { timeoutMs: 6000, label: 'secondarySymbol=ETHUSDT persisted to server' });
+
+      // 6. Close dual mode cleanly via #secondary-close & clean up drawings
+      await clickSelector('#secondary-close');
+      await waitFor(() => evalJs(`Boolean(document.querySelector('#chart-secondary')?.classList.contains('hidden') && !document.querySelector('#chart-area')?.classList.contains('dual'))`), {
+        timeoutMs: 5000,
+        label: 'dual-chart closed via #secondary-close',
+      });
+
+      await ensureObjectsPanelOpen();
+      await clearAllDrawings();
+
+      return 'Right .secondary-legend/icon/OHLC/watermark + mirrored drawing + independent ETHUSDT focus & sync verified';
     });
 
     const failed = sectionResults.filter((s) => !s.ok);

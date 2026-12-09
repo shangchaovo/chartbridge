@@ -4,35 +4,79 @@ const POSITION_KEY = 'chartbridge-portfolio-position-v1';
 const LEGEND_SAFE_X = 680;
 const LEGEND_SAFE_Y = 96;
 
-// Guard restored/clamped positions against overlapping the top-left #chart-legend.
+function rectsOverlap(a, b, pad = 8) {
+  return a.x < b.x + b.w + pad && a.x + a.w + pad > b.x && a.y < b.y + b.h + pad && a.y + a.h + pad > b.y;
+}
+
+// Guard restored/clamped positions against overlapping #chart-legend (and #secondary-controls in dual mode).
 export function avoidChartLegendOverlap(point, bounds, options = {}) {
   const safeX = options.safeX ?? LEGEND_SAFE_X;
   const safeY = options.safeY ?? LEGEND_SAFE_Y;
+  const avoidRects = Array.isArray(options.avoidRects) ? options.avoidRects : [];
+  const hostW = options.hostWidth || 200;
+  const hostH = options.hostHeight || 36;
   const clamped = clampBox(point, bounds);
+  let next = clamped;
   if (clamped.x < safeX && clamped.y < safeY) {
     if (bounds.maxX >= safeX) {
-      return clampBox({ x: safeX, y: clamped.y }, bounds);
+      next = clampBox({ x: safeX, y: clamped.y }, bounds);
+    } else {
+      next = clampBox({ x: clamped.x, y: safeY }, bounds);
     }
-    return clampBox({ x: clamped.x, y: safeY }, bounds);
   }
-  return clamped;
+  if (avoidRects.length && avoidRects.some(r => rectsOverlap({ x: next.x, y: next.y, w: hostW, h: hostH }, r, 8))) {
+    const bottomRight = clampBox({ x: bounds.maxX - (options.open ? 0 : 54), y: bounds.maxY - 38 }, bounds);
+    if (!avoidRects.some(r => rectsOverlap({ x: bottomRight.x, y: bottomRight.y, w: hostW, h: hostH }, r, 8))) {
+      return bottomRight;
+    }
+    const maxBottom = Math.max(safeY, ...avoidRects.map(r => r.y + r.h + 10));
+    return clampBox({ x: next.x, y: maxBottom }, bounds);
+  }
+  return next;
 }
 
-function measureLegendSafeZone(container) {
+function measureLegendSafeZone(container, host) {
   let safeX = LEGEND_SAFE_X;
   let safeY = LEGEND_SAFE_Y;
-  const legend = container?.querySelector?.('#chart-legend');
-  if (legend && container.getBoundingClientRect && legend.getBoundingClientRect) {
+  const avoidRects = [];
+  if (container?.getBoundingClientRect) {
     const cBox = container.getBoundingClientRect();
-    const lBox = legend.getBoundingClientRect();
-    if (lBox.width > 0 && lBox.height > 0) {
-      const right = Math.ceil(lBox.right - cBox.left) + 12;
-      const bottom = Math.ceil(lBox.bottom - cBox.top) + 8;
-      if (right > safeX) safeX = right;
-      if (bottom > safeY) safeY = bottom;
+    const legend = container.querySelector?.('#chart-legend');
+    if (legend?.getBoundingClientRect) {
+      const lBox = legend.getBoundingClientRect();
+      if (lBox.width > 0 && lBox.height > 0) {
+        const x = Math.floor(lBox.left - cBox.left);
+        const y = Math.floor(lBox.top - cBox.top);
+        const w = Math.ceil(lBox.width);
+        const h = Math.ceil(lBox.height);
+        avoidRects.push({ x, y, w, h });
+        const right = x + w + 12;
+        const bottom = y + h + 8;
+        if (right > safeX) safeX = right;
+        if (bottom > safeY) safeY = bottom;
+      }
+    }
+    const secLegend = container.querySelector?.('#secondary-controls');
+    if (secLegend?.getBoundingClientRect) {
+      const sBox = secLegend.getBoundingClientRect();
+      if (sBox.width > 0 && sBox.height > 0) {
+        avoidRects.push({
+          x: Math.floor(sBox.left - cBox.left),
+          y: Math.floor(sBox.top - cBox.top),
+          w: Math.ceil(sBox.width),
+          h: Math.ceil(sBox.height),
+        });
+      }
     }
   }
-  return { safeX, safeY };
+  return {
+    safeX,
+    safeY,
+    avoidRects,
+    hostWidth: host?.offsetWidth || 200,
+    hostHeight: host?.offsetHeight || 36,
+    open: host?.dataset?.open === 'true',
+  };
 }
 
 // Store only the user's preferred location, normalized to the movable area.
@@ -54,7 +98,7 @@ export function bindPortfolioPosition(container, host, handles, onTouchTap) {
     const target = pixel || (preferred
       ? { x:b.minX+preferred.x*(b.maxX-b.minX), y:b.minY+preferred.y*(b.maxY-b.minY) }
       : { x:b.maxX - (host.dataset.open==='true' ? 0 : 54), y:b.maxY - 38 });
-    placed = pixel ? clampBox(target, b) : avoidChartLegendOverlap(target, b, measureLegendSafeZone(container));
+    placed = pixel ? clampBox(target, b) : avoidChartLegendOverlap(target, b, measureLegendSafeZone(container, host));
     host.style.left = placed.x+'px'; host.style.top = placed.y+'px';
   }
   function save() {
@@ -106,6 +150,10 @@ export function bindPortfolioPosition(container, host, handles, onTouchTap) {
   }
   const observer=new ResizeObserver(()=>{if(!drag)place();});
   observer.observe(container);observer.observe(host);
+  if(typeof MutationObserver==='function'){
+    const mo=new MutationObserver(()=>{if(!drag)requestAnimationFrame(()=>{if(!drag)place();});});
+    mo.observe(container,{childList:true,attributes:true,attributeFilter:['class']});
+  }
   place();
   return place;
 }

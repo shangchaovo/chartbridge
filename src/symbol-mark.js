@@ -87,8 +87,8 @@ function letterMark(symbol){
   const base=cryptoBase(body),raw=(identity?.underlyingSymbol||body.replace(/^.*:/,'')).replace(/^\^/,'').split(/[.=]/)[0];
   const label=base?(cryptoGlyph[base]||base.replace(/^(?:1000000|100000|1000)(?=[A-Z])/,'').slice(0,4)):identity?.type==='index'?raw.slice(-3):/^\d/.test(raw)?raw.slice(-2):raw.slice(0,2)||symbolLetters(symbol);
   let hash=0;for(const char of body)hash=(hash*31+char.charCodeAt(0))>>>0;
-  const hue=hash%360,bg=`hsl(${hue} 38% 36%)`;
-  return `<svg class="symbol-mark generated-mark" viewBox="0 0 20 20" aria-hidden="true"><${base?'circle cx="10" cy="10" r="9.5"':'rect x=".5" y=".5" width="19" height="19" rx="5"'} fill="${bg}" stroke="none"/><text x="10" y="10.5" text-anchor="middle" dominant-baseline="middle" fill="#fff" stroke="none" font-size="${label.length>2?7:9}" font-weight="600" font-family="sans-serif">${esc(label)}</text></svg>`;
+  const hue=hash%360,bg=`hsl(${hue} 46% 38%)`;
+  return `<svg class="symbol-mark generated-mark" viewBox="0 0 20 20" aria-hidden="true"><${base?'circle cx="10" cy="10" r="9.2"':'rect x=".8" y=".8" width="18.4" height="18.4" rx="5"'} fill="${bg}" stroke="rgba(15,23,42,.22)" stroke-width=".6"/><text x="10" y="10.5" text-anchor="middle" dominant-baseline="middle" fill="#fff" stroke="none" font-size="${label.length>2?7:9}" font-weight="600" font-family="sans-serif">${esc(label)}</text></svg>`;
 }
 
 function logoSrc(symbol) {
@@ -115,11 +115,17 @@ export function symbolMark(symbol) {
   return `<span class="symbol-logo">${letter}<img src="${src}" alt="" width="20" height="20" draggable="false" decoding="async"></span>`;
 }
 
+const boundSymbolImages = new WeakSet();
+
 export function activateSymbolMarks(root) {
   if (!root?.querySelectorAll) return;
   root.querySelectorAll('.symbol-logo img').forEach(img => {
+    if (!img || boundSymbolImages.has(img)) return;
+    boundSymbolImages.add(img);
     const drop = () => img.remove();
-    img.addEventListener('error', drop);
-    if (img.complete && img.naturalWidth === 0) drop();
+    const checkLoaded = () => { if (img.naturalWidth === 0 || img.naturalHeight === 0) drop(); };
+    img.addEventListener('error', drop, { once: true });
+    img.addEventListener('load', checkLoaded, { once: true });
+    if (img.complete && (img.naturalWidth === 0 || img.naturalHeight === 0)) drop();
   });
 }

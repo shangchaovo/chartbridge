@@ -56,11 +56,14 @@ export function mountDrawingFavorites({host,onSelect,onPosition}){
     const box={minX:10,minY:10,maxX:Math.max(10,host.clientWidth-w-10),maxY:Math.max(10,host.clientHeight-h-10)};
     let next=clampBox(desired,box);
     if(drag)return next;
-    // Never let an automatic or stale saved position occlude #chart-legend.
-    if(legend&&legend.offsetWidth>0&&legend.offsetHeight>0){
-      const legendRect={x:legend.offsetLeft,y:legend.offsetTop,w:legend.offsetWidth,h:legend.offsetHeight};
-      if(rectsOverlap({x:next.x,y:next.y,w,h},legendRect,8)){
-        next=clampBox(bottomCenterDock(),box);
+    // Never let an automatic or stale saved position occlude #chart-legend or #secondary-controls.
+    for(const el of [legend,host.querySelector('#secondary-controls')]){
+      if(el&&el.offsetWidth>0&&el.offsetHeight>0){
+        const r={x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight};
+        if(rectsOverlap({x:next.x,y:next.y,w,h},r,8)){
+          next=clampBox(bottomCenterDock(),box);
+          break;
+        }
       }
     }
     // Avoid colliding with the floating #drawing-selection bar when both are visible.
@@ -120,6 +123,10 @@ export function mountDrawingFavorites({host,onSelect,onPosition}){
   for(const name of ['pointerdown','pointermove','pointerup','click','dblclick','contextmenu','wheel'])bar.addEventListener(name,event=>{event.stopPropagation();if(name==='contextmenu')event.preventDefault();});
   const observer=new ResizeObserver(()=>{if(!bar.classList.contains('hidden'))place();});
   observer.observe(host);observer.observe(bar);if(legend)observer.observe(legend);
+  if(typeof MutationObserver==='function'){
+    const mo=new MutationObserver(()=>{if(!drag&&!bar.classList.contains('hidden'))requestAnimationFrame(()=>{if(!drag&&!bar.classList.contains('hidden'))place();});});
+    mo.observe(host,{childList:true,attributes:true,attributeFilter:['class']});
+  }
   return {
     update({preferences,active,readonly,shortcutFor}){
       const focused=list.querySelector(':focus')?.dataset.favoriteTool;

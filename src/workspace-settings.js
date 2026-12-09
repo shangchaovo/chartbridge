@@ -23,7 +23,7 @@ function validAlertItem(item) {
   return isReachDirection(item.direction)&&Number.isFinite(item.price)&&item.price>0;
 }
 
-export const WORKSPACE_SETTING_FIELDS = Object.freeze(['theme','dual','secondaryInterval','watchlist','indicators','indicatorParams','alerts','alertLogClearedAt','scripts','imports','autoRefresh','backtestOptions']);
+export const WORKSPACE_SETTING_FIELDS = Object.freeze(['theme','dual','secondaryInterval','secondarySymbol','watchlist','indicators','indicatorParams','alerts','alertLogClearedAt','scripts','imports','autoRefresh','backtestOptions']);
 export const SYNCED_STORAGE_KEYS = Object.freeze([
   'shanhai-drawing-colors','shanhai-drawing-favorites','shanhai-drawing-tools','shanhai-keep-drawing','shanhai-hide-drawings',
   'shanhai-position-defaults','shanhai-shortcuts','shanhai-chart-preferences','shanhai-chart-templates','shanhai-drawing-panel-position',
@@ -78,6 +78,7 @@ export function validateSetting(kind,key,value) {
   if(key==='theme'&&!['light','dark'].includes(value))invalid('主题无效。');
   if(['dual','autoRefresh'].includes(key)&&typeof value!=='boolean')invalid('开关配置无效。');
   if(key==='secondaryInterval'&&!['1m','5m','15m','30m','1h','4h','1d','1w'].includes(value))invalid('对照图周期无效。');
+  if(key==='secondarySymbol'&&value!==null&&value!==''&&(typeof value!=='string'||value.length>80||value.trim()!==value||/[\x00-\x1f\s|]/.test(value)||value.includes('..')))invalid('对照图标的代码无效。');
   if(key==='alerts'&&(!Array.isArray(value)||value.length>100||value.some(item=>!validAlertItem(item))))invalid('提醒配置无效。');
   if(key==='alertLogClearedAt'&&value!==null&&(!Number.isFinite(value)||value<0))invalid('提醒历史时间无效。');
   if(['scripts','imports','backtestOptions'].includes(key)&&(!value||typeof value!=='object'||Array.isArray(value)))invalid('工作区配置格式无效。');

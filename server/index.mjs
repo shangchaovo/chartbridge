@@ -267,11 +267,22 @@ function subscriptionFor(url) {
     const symbol = url.searchParams.get('symbol') || 'BTCUSDT';
     const interval = url.searchParams.get('interval') || '1m';
     const secondaryInterval = url.searchParams.get('secondaryInterval');
+    const secondarySymbol = (url.searchParams.get('secondarySymbol') || '').trim() || symbol;
     const quotesOnly=url.searchParams.get('quotesOnly')==='1';
     const requests = quotesOnly ? [] : [{symbol, interval}];
-    if (!quotesOnly && secondaryInterval && secondaryInterval !== interval) requests.push({symbol, interval: secondaryInterval});
+    const quoteSymbols = new Set(quotesOnly ? [] : [symbol]);
+    if (!quotesOnly && secondaryInterval && (secondarySymbol !== symbol || secondaryInterval !== interval)) {
+      requests.push({symbol: secondarySymbol, interval: secondaryInterval});
+    }
+    if (!quotesOnly && secondarySymbol !== symbol && !quoteSymbols.has(secondarySymbol)) {
+      requests.push({symbol: secondarySymbol});
+      quoteSymbols.add(secondarySymbol);
+    }
     for (const other of (url.searchParams.get('symbols') || '').split(',')) {
-      if (other && (quotesOnly || other !== symbol)) requests.push({symbol: other});
+      if (other && !quoteSymbols.has(other)) {
+        requests.push({symbol: other});
+        quoteSymbols.add(other);
+      }
     }
     if (!requests.length || requests.length > 50 || requests.some(r => !/^[A-Za-z0-9.@^=:_/-]{1,50}$/.test(r.symbol) || (r.interval && !SUPPORTED_INTERVALS.includes(r.interval)))) {
       throw Object.assign(new Error('行情订阅参数无效。'), {status: 400});
@@ -819,6 +830,16 @@ const server = http.createServer(async (req, res) => {
         return res.end('文件不存在。首次运行请先执行 npm run build，再执行 npm start。');
       }
       throw error;
+    }
+    // TradingView exported SVGs often omit viewBox (only setting width="56" height="56"),
+    // causing <img> at 18–20px to crop their light corner instead of scaling. Inject viewBox on serve.
+    if (extname(path) === '.svg' && pathname.includes('/assets/logos/')) {
+      const text = contents.toString('utf8');
+      if (!/viewBox\s*=/i.test(text.slice(0, 400))) {
+        const patched = text.replace(/<svg\b([^>]*?)\bwidth="(\d+(?:\.\d+)?)"([^>]*?)\bheight="(\d+(?:\.\d+)?)"/i,
+          '<svg$1width="$2"$3height="$4" viewBox="0 0 $2 $4"');
+        if (patched !== text) contents = Buffer.from(patched, 'utf8');
+      }
     }
     // The Pine worker receives no network or document authority.
     const worker = /pine-worker[^/]*\.js$/.test(pathname);
