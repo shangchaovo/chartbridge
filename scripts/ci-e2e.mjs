@@ -2370,6 +2370,70 @@ async function runE2eSuite() {
       return 'Right .secondary-legend/icon/OHLC/watermark + mirrored drawing + independent ETHUSDT focus & sync verified';
     });
 
+    // =========================================================================
+    // (K) Forward-Adjust (`复权`) Toggle & `/api/candles?adjust=forward|none`
+    // =========================================================================
+    await runSection('K. Forward-adjust (`复权`) toggle & /api/candles?adjust=forward|none', async () => {
+      // 1. Direct API contract checks
+      for (const mode of ['forward', 'none']) {
+        const res = await fetch(`${baseUrl}/api/candles?symbol=${encodeURIComponent(SYMBOL)}&interval=${INTERVAL}&adjust=${mode}`);
+        assert(res.ok, `GET /api/candles?adjust=${mode} failed (${res.status})`);
+        const json = await res.json();
+        assert(json.meta?.adjustMode === mode, `Expected meta.adjustMode="${mode}", got "${json.meta?.adjustMode}"`);
+        assert(Array.isArray(json.candles) && json.candles.length > 0, `Expected non-empty candles for adjust=${mode}`);
+      }
+
+      // 2. Track live /api/candles requests issued by clicking #adjust-toggle
+      const candleRequests = [];
+      Network.requestWillBeSent(({ request }) => {
+        if (request?.url?.includes('/api/candles')) {
+          candleRequests.push(request.url);
+        }
+      });
+
+      const initialAdjust = await evalJs(`(() => {
+        const btn = document.querySelector('#adjust-toggle');
+        if (!btn) return null;
+        return {
+          pressed: btn.getAttribute('aria-pressed'),
+          adjust: btn.dataset.adjust,
+          active: btn.classList.contains('active'),
+        };
+      })()`);
+      assert(
+        initialAdjust && initialAdjust.pressed === 'true' && initialAdjust.adjust === 'forward' && initialAdjust.active,
+        `#adjust-toggle should default to forward/active, got ${JSON.stringify(initialAdjust)}`,
+      );
+
+      // Toggle OFF -> adjust=none
+      const beforeOff = candleRequests.length;
+      await clickSelector('#adjust-toggle');
+      await waitFor(() => evalJs(`(() => {
+        const btn = document.querySelector('#adjust-toggle');
+        return Boolean(btn && btn.getAttribute('aria-pressed') === 'false' && btn.dataset.adjust === 'none' && !btn.classList.contains('active'));
+      })()`), { timeoutMs: 4000, label: '#adjust-toggle switched to none' });
+      await waitFor(
+        () => candleRequests.slice(beforeOff).some((u) => u.includes('adjust=none')),
+        { timeoutMs: 5000, label: 'browser requested /api/candles with adjust=none' },
+      );
+      await waitChartReady();
+
+      // Toggle back ON -> adjust=forward
+      const beforeOn = candleRequests.length;
+      await clickSelector('#adjust-toggle');
+      await waitFor(() => evalJs(`(() => {
+        const btn = document.querySelector('#adjust-toggle');
+        return Boolean(btn && btn.getAttribute('aria-pressed') === 'true' && btn.dataset.adjust === 'forward' && btn.classList.contains('active'));
+      })()`), { timeoutMs: 4000, label: '#adjust-toggle restored to forward' });
+      await waitFor(
+        () => candleRequests.slice(beforeOn).some((u) => u.includes('adjust=forward')),
+        { timeoutMs: 5000, label: 'browser requested /api/candles with adjust=forward' },
+      );
+      await waitChartReady();
+
+      return 'API adjust=forward|none + #adjust-toggle UI/network round-trip verified';
+    });
+
     const failed = sectionResults.filter((s) => !s.ok);
     const totalPassed = sectionResults.length - failed.length;
     console.log(`\n[E2E] Summary: ${totalPassed}/${sectionResults.length} sections passed, ${jsErrors.length} JS error(s), ${apiErrors.length} API 5xx`);

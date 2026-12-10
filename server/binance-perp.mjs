@@ -1,7 +1,6 @@
 // 币安 U 本位永续历史快照。盘中报价和 K 线使用 MarketHub 的合约推送。
 import { MarketDataError } from './market-data.mjs';
 import { marketFetch } from './market-routing.mjs';
-import { adjustSplitHistory } from './split-adjust.mjs';
 import { collectPagedCandles, PAGE_GAP_MS, sleep } from './candle-pages.mjs';
 import { isBinPerpSymbol } from '../src/crypto-venues.js';
 import { INTERVAL_MS } from '../src/bar-countdown.js';
@@ -61,10 +60,8 @@ export async function fetchBinPerpPage({ symbol, interval, before, limit = 1500 
   })).filter(c => c.timestamp > 0 && c.timestamp <= now && c.closeTime >= c.timestamp && c.volume >= 0 &&
     c.low > 0 && c.high >= Math.max(c.open,c.close) && c.low <= Math.min(c.open,c.close)).sort((a, b) => a.timestamp - b.timestamp);
   if (bars.length && !candles.length) throw new MarketDataError('币安永续未返回有效 K 线。','INVALID_UPSTREAM_RESPONSE',502,{provider:'binance-perp'});
-  // 币安股票永续不回溯正股拆股，跨拆股日的原始K线在这里统一回溯（详见 split-adjust.mjs）。
-  const split = await adjustSplitHistory(symbol, candles, interval).catch(() => ({ candles, meta: null }));
-  return { candles: split.candles, exhausted: bars.length < limit, meta: { provider: 'binance-perp', providerName: binPerpSourceName(symbol), sourceUrl, exhausted: bars.length < limit,
-    ...(split.meta ? { splitAdjusted: split.meta.splitAdjusted, warnings: [split.meta.warning] } : {}) } };
+  // 保留币安永续原始 K 线入库；前复权与不复权统一在读视图层 corporate-actions.mjs 执行，根绝分页二次复权。
+  return { candles, exhausted: bars.length < limit, meta: { provider: 'binance-perp', providerName: binPerpSourceName(symbol), sourceUrl, exhausted: bars.length < limit } };
 }
 
 export function binPerpCloseQuote(bar, observedAt) {

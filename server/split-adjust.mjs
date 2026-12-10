@@ -11,6 +11,7 @@ import { readFile, writeFile, rename, mkdir, readdir, rm } from 'node:fs/promise
 import { join } from 'node:path';
 import { marketFetch } from './market-routing.mjs';
 import { INTERVAL_MS } from '../src/bar-countdown.js';
+import { isPriceConsistentWithUnderlying } from './corporate-actions.mjs';
 
 const TIMEOUT_MS = 12_000;
 const REFRESH_TTL = 24 * 3600e3;      // exchangeInfo / Yahoo 拆股事件缓存
@@ -94,9 +95,9 @@ async function yahooSplits(base, referencePrice) {
       .map(item => ({ date: item.date * 1000, num: item.numerator, den: item.denominator, ratio: item.splitRatio || `${item.numerator}:${item.denominator}` }))
       .sort((a, b) => a.date - b.date);
     const price = Number(result?.meta?.regularMarketPrice);
-    // 正股对口粗校验：永续现价与正股现价应同量级，防止 baseAsset 撞上无关正股代码时错调。
+    // 正股对口校验：接受拆后现价或任一拆前累积倍率价，修复旧版 MSTR/NVDA 误判 mismatchAt 的问题。
     const mismatch = finite(price) && finite(referencePrice) && referencePrice > 0
-      && Math.abs(referencePrice / price - 1) > 0.35;
+      && !isPriceConsistentWithUnderlying(referencePrice, price, splits);
     state.splits[base] = { checkedAt: Date.now(), price: finite(price) ? price : null, splits, ...(mismatch ? { mismatchAt: Date.now() } : {}) };
     writeState();
     return mismatch ? { ...state.splits[base], splits: [] } : state.splits[base];

@@ -413,9 +413,11 @@ function candleSession(keys) {
   return sharedCandleSession;
 }
 
-export async function fetchLongportCandles({ symbol, interval, limit, before }, keys = null, sharedSession = null) {
+export async function fetchLongportCandles({ symbol, interval, limit, before, adjust = 'forward' }, keys = null, sharedSession = null) {
   const code = longportCode(symbol);
   const period = LP_PERIODS[interval];
+  const adjustMode = adjust === 'none' ? 'none' : 'forward';
+  const adjustType = adjustMode === 'none' ? 0 : 1; // Longbridge AdjustType: 0=NoAdjust, 1=ForwardAdjust（含拆股+分红）
   if (!code) throw new MarketDataError('长桥标的代码无效。', 'INVALID_SYMBOL', 400, { provider: 'longport' });
   if (!period) throw new MarketDataError('长桥不支持该周期。', 'UNSUPPORTED_INTERVAL', 422, { provider: 'longport' });
   const loaded = keys || await loadKeys();
@@ -431,12 +433,12 @@ export async function fetchLongportCandles({ symbol, interval, limit, before }, 
     while (result.size < requested) {
       const count = Math.min(1000, requested - result.size + (cursor == null ? 0 : 1));
       let command = CMD_CANDLE;
-      let fields = [pbStr(1,code), pbInt(2,period), pbInt(3,count), pbInt(4,0)];
+      let fields = [pbStr(1,code), pbInt(2,period), pbInt(3,count), pbInt(4,adjustType)];
       if (cursor != null) {
         const p = Object.fromEntries(clock.formatToParts(cursor).map(part => [part.type, part.value]));
         const offset = [pbInt(1,0), pbStr(2,p.year+p.month+p.day), ...(period<1000 ? [pbStr(3,p.hour+p.minute)] : []), pbInt(4,count)];
         command = CMD_HISTORY_CANDLE;
-        fields = [pbStr(1,code), pbInt(2,period), pbInt(3,0), pbInt(4,1), pbBytes(5,Buffer.concat(offset))];
+        fields = [pbStr(1,code), pbInt(2,period), pbInt(3,adjustType), pbInt(4,1), pbBytes(5,Buffer.concat(offset))];
       }
       let page;
       try { page = decodeLpCandles(await session.request(command, Buffer.concat(fields))); }
@@ -470,7 +472,7 @@ export async function fetchLongportCandles({ symbol, interval, limit, before }, 
       provider: 'longport', providerName: '长桥 OpenAPI', sourceUrl: `${HTTP_HOST} → wss://${WS_HOSTNAME}（K 线命令 19/27）`, exchange: 'LONGPORT',
       currency: code.endsWith('.US') ? 'USD' : code.endsWith('.HK') ? 'HKD' : 'CNY',
       name: symbol, timezone,
-      delayMinutes: 0, feedType: 'snapshot', priceBasis: 'unadjusted', fetchedAt: Date.now(), lastCandleTime: last.timestamp,
+      delayMinutes: 0, feedType: 'snapshot', priceBasis: adjustMode === 'none' ? 'unadjusted' : 'forward-adjusted', fetchedAt: Date.now(), lastCandleTime: last.timestamp,
       requestedLimit: requested, returnedCount: candles.length, exhausted, historyIncomplete, warnings,
     },
   };

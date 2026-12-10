@@ -453,7 +453,7 @@ async function fetchSinaBounded(symbol, interval, limit, before) {
 }
 
 /** One public page for on-disk backfill. Does not accumulate older pages. */
-export async function fetchHistoryPage({ symbol, interval, before } = {}) {
+export async function fetchHistoryPage({ symbol, interval, before, adjust = 'forward' } = {}) {
   symbol = typeof symbol === 'string' ? symbol.trim().toUpperCase() : '';
   if (!/^[A-Z0-9.^=:_/-]{1,40}$/.test(symbol) || symbol.includes('..') || symbol.startsWith('/') || symbol.endsWith('/')) throw new MarketDataError('请输入有效的行情代码。', 'INVALID_SYMBOL', 400);
   if (!SUPPORTED_INTERVALS.includes(interval)) throw new MarketDataError('不支持此 K 线周期。', 'INVALID_INTERVAL', 400, { supportedIntervals: SUPPORTED_INTERVALS });
@@ -472,7 +472,7 @@ export async function fetchHistoryPage({ symbol, interval, before } = {}) {
   if (isLongportSymbol(symbol)) {
     const keys = await loadKeys();
     if (!keys) throw new MarketDataError('长桥凭据未配置，LONGPORT: 行情不可用。', 'CREDENTIALS_MISSING', 422, { provider: 'longport' });
-    const data = await fetchLongportCandles({ symbol, interval, limit: 300, before: cursor }, keys);
+    const data = await fetchLongportCandles({ symbol, interval, limit: 300, before: cursor, adjust }, keys);
     return { candles: data.candles, quote: data.quote, meta: data.meta, exhausted: data.meta.exhausted };
   }
   if (isBinanceSymbol(symbol)) return fetchBinancePage(symbol, interval, cursor);
@@ -482,7 +482,7 @@ export async function fetchHistoryPage({ symbol, interval, before } = {}) {
   return { candles: page.candles, quote: page.quote, meta: page.meta, exhausted: page.meta.exhausted };
 }
 
-export async function fetchCandles({ symbol, interval = '1d', limit = 500, before } = {}) {
+export async function fetchCandles({ symbol, interval = '1d', limit = 500, before, adjust = 'forward' } = {}) {
   symbol = typeof symbol === 'string' ? symbol.trim().toUpperCase() : '';
   if (!/^[A-Z0-9.^=:_/-]{1,40}$/.test(symbol) || symbol.includes('..') || symbol.startsWith('/') || symbol.endsWith('/')) throw new MarketDataError('请输入有效的行情代码。', 'INVALID_SYMBOL', 400);
   if (!SUPPORTED_INTERVALS.includes(interval)) throw new MarketDataError('不支持此 K 线周期。', 'INVALID_INTERVAL', 400,
@@ -502,7 +502,7 @@ export async function fetchCandles({ symbol, interval = '1d', limit = 500, befor
   if(isLongportSymbol(symbol)){
     const keys=await loadKeys();
     if(!keys)throw new MarketDataError('长桥凭据未配置，LONGPORT: 行情不可用。','CREDENTIALS_MISSING',422,{provider:'longport'});
-    return fetchLongportCandles({symbol,interval,limit:count,before:cursor},keys);
+    return fetchLongportCandles({symbol,interval,limit:count,before:cursor,adjust},keys);
   }
   if(interval==='4h'&&!isBinanceSymbol(symbol))return fetchAggregated4h(symbol,count,cursor);
   return isBinanceSymbol(symbol) ? fetchBinance(symbol, interval, count, cursor) : fetchYahoo(symbol, interval, count, cursor);

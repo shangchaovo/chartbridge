@@ -250,7 +250,7 @@ function createTransferContext({quickId='',anchor,exportTarget}={}) {
       if (saved.every(d=>d.points.every(p=>Number.isFinite(p.timestamp)))) return [key,saved];
       const frame=key.slice(key.lastIndexOf('|')+1);
       const bars=symbol===state.symbol && frame===interval ? allCandles :
-        (await api('/api/candles?'+new URLSearchParams({symbol,interval:frame,limit:String(INITIAL_BARS)}),{signal})).candles;
+        (await api('/api/candles?'+new URLSearchParams({symbol,interval:frame,limit:String(INITIAL_BARS),adjust:currentAdjustMode()}),{signal})).candles;
       return [key,saved.map(d=>timestampDrawing(d,bars,frame))];
     })));
     const drawings=sharedDrawingEntries(resolved,symbol,interval).map(({key,drawing})=>({
@@ -326,8 +326,32 @@ function styleChart(target) {
   target.setStyles({candle:{priceMark:{last:{show:chartPreferences.lastPrice||chartPreferences.lastPriceLine,text:{show:chartPreferences.lastPrice},line:{show:chartPreferences.lastPriceLine}}}}});
   $$('.chart-watermark').forEach(el=>el.classList.toggle('hidden',!chartPreferences.watermark));
   $$('[data-price-scale]').forEach(button=>button.classList.toggle('selected',button.dataset.priceScale===chartPreferences.scale));
+  syncAdjustButton();
   // Reapplying unchanged styles for a collaboration receipt must retain a user's price zoom.
   if(manualRange){priceAxis.setRange(manualRange);target.adjustPaneViewport(false,true,true,true,true);}
+}
+function currentAdjustMode(){
+  return chartPreferences.adjust==='none'?'none':'forward';
+}
+function withAdjustParam(url){
+  if(!url)return url;
+  const sep=url.includes('?')?'&':'?';
+  return `${url}${sep}adjust=${encodeURIComponent(currentAdjustMode())}`;
+}
+function syncAdjustButton(){
+  const btn=$('#adjust-toggle');if(!btn)return;
+  const mode=currentAdjustMode(),active=mode==='forward';
+  btn.classList.toggle('active',active);
+  btn.setAttribute('aria-pressed',String(active));
+  btn.dataset.adjust=mode;
+  const ca=payload?.meta?.corporateActions;
+  const details=[];
+  if(active&&payload?.meta?.splitAdjusted&&ca?.splitsCount>0)details.push(`${ca.splitsCount} 次拆股`);
+  if(active&&payload?.meta?.dividendAdjusted&&ca?.dividendsCount>0)details.push(`${ca.dividendsCount} 次分红`);
+  btn.title=active
+    ?(details.length?`前复权已开启 · 已修正 ${details.join(' / ')}（点击切换不复权）`:'前复权：消除拆股与分红断层（点击切换不复权）')
+    :'不复权（原始价格）· 点击开启前复权';
+  btn.setAttribute('aria-label',btn.title);
 }
 function rememberAxis(target){
   const host=target.getDom?.()?.parentElement;if(!host)return;
@@ -497,7 +521,7 @@ function bindHistory(target, kind) {
       return;
     }
     const interval = intervalNow();
-    const path = historyRequest({ symbol, interval, before: data.timestamp });
+    const path = withAdjustParam(historyRequest({ symbol, interval, before: data.timestamp }));
     if (!path) { callback([], false); return; }
     const requestId = reqIdNow();
     api(path).then(value => {
@@ -531,7 +555,7 @@ async function locateStudyTime(from,to,stillSelected) {
   // 先把目标附近的历史补到主图，再移动视窗。每次合并都与滚动加载共用去重规则。
   for (let i=0;i<12 && current() && allCandles.length && allCandles[0].timestamp>from;i++) {
     const before=allCandles[0].timestamp;
-    const value=await api(historyRequest({symbol,interval,before}));
+    const value=await api(withAdjustParam(historyRequest({symbol,interval,before})));
     if (!current()) return;
     const merged=mergeOlderBars(allCandles,value.candles,before);
     if (!merged.added.length) {
@@ -966,6 +990,7 @@ function selectSecondarySymbol(symbol,{addToWatchlist=false}={}){
 }
 function renderHeader() {
   renderChartTime();
+  syncAdjustButton();
   const item = currentInstrument(), bars = visibleCandles(), last = bars.at(-1);
   const relatedBtn=$('#related-charts');
   const hideRelated=!chartRelations().targets.length;
@@ -1217,7 +1242,7 @@ async function repairLegacyDrawingTimes(symbol,interval,candles,requestId){
   await Promise.all(groups.map(async([key,items])=>{
     const sourceInterval=key.slice(key.lastIndexOf('|')+1);
     try{
-      const source=sourceInterval===interval?candles:(await api(`/api/candles?${new URLSearchParams({symbol,interval:sourceInterval,limit:String(INITIAL_BARS)})}`)).candles;
+      const source=sourceInterval===interval?candles:(await api(`/api/candles?${new URLSearchParams({symbol,interval:sourceInterval,limit:String(INITIAL_BARS),adjust:currentAdjustMode()})}`)).candles;
       if(requestId!==loadingId||symbol!==state.symbol||!source?.length)return;
       for(const before of items){
         const values=state.drawings[key],index=values?.findIndex(item=>item.id===before.id);
@@ -1593,7 +1618,7 @@ async function loadSymbol({refresh=false}={}){
   payload=null;if(linkedSecondary){secondaryPayload=null;secondaryChart?.applyNewData([],false);}liveMeta=null;allCandles=[];liveFeed.close();removeComputed();chart.applyNewData([],false);hoveredCandleTime=null;hoveredCandleBar=null;renderHeader();if(['backtest','data','collab'].includes(activeTab))renderPanel();
   agentPanel?.chartChanged();
   try{
-    const value=state.imports[symbol]||await api(`/api/candles?${new URLSearchParams({symbol,interval,limit:String(INITIAL_BARS),...(refresh?{refresh:'1'}:{})})}`);
+    const value=state.imports[symbol]||await api(`/api/candles?${new URLSearchParams({symbol,interval,limit:String(INITIAL_BARS),adjust:currentAdjustMode(),...(refresh?{refresh:'1'}:{})})}`);
     if(id!==loadingId)return;
     if(Array.isArray(value.candles)&&!value.candles.length){
       $('#chart-message').dataset.state='empty';
@@ -1635,7 +1660,7 @@ async function extendBrokerHistory(symbol,interval,id){
   if(limit<2 || !allCandles.length) return;
   historyNote='正在补券商历史';renderHeader();
   try {
-    const page=await api('/api/candles?'+new URLSearchParams({symbol,interval,limit:String(limit),before:String(allCandles[0].timestamp)}));
+    const page=await api('/api/candles?'+new URLSearchParams({symbol,interval,limit:String(limit),before:String(allCandles[0].timestamp),adjust:currentAdjustMode()}));
     if (id!==loadingId || replay || !payload) return;
     const merged=mergeOlderBars(allCandles,page.candles,allCandles[0].timestamp);
     if (merged.added.length) {
@@ -1681,7 +1706,7 @@ async function loadSecondary({refresh=false}={}){
     renderSecondaryHeader();renderChartTime();
   }
   try{
-    const value=state.imports[symbol]||await api(`/api/candles?${new URLSearchParams({symbol,interval,limit:String(INITIAL_BARS),...(refresh?{refresh:'1'}:{})})}`);
+    const value=state.imports[symbol]||await api(`/api/candles?${new URLSearchParams({symbol,interval,limit:String(INITIAL_BARS),adjust:currentAdjustMode(),...(refresh?{refresh:'1'}:{})})}`);
     if(!state.dual||requestId!==secondaryLoadingId||target!==secondaryChart||symbol!==activeSecondarySymbol()||interval!==state.secondaryInterval)return;
     secondaryPayload=value;
     const lastBar=value.candles?.at(-1);
@@ -2384,11 +2409,17 @@ function onShiftMeasureUp(event){
   // Measurement is click-driven; button release does nothing.
 }
 function applyChartPreferences(next){
+  const prevAdjust=currentAdjustMode();
   const resetScale=('scale' in next&&next.scale!==chartPreferences.scale)||('reverse' in next&&next.reverse!==chartPreferences.reverse);
   Object.assign(chartPreferences,normalizeChartPreferences({...chartPreferences,...next}));
   settingsStorage.setItem('shanhai-chart-preferences',JSON.stringify(chartPreferences));
   for(const target of [chart,secondaryChart])if(target){styleChart(target);if(resetScale)resetPriceScale(target);}
+  syncAdjustButton();
   renderChartTime();
+  if(prevAdjust!==currentAdjustMode()&&!replay){
+    void loadSymbol();
+    if(state.dual&&state.secondarySymbol)void loadSecondary();
+  }
 }
 function timezoneOptions(){
   const options=[...CHART_TIMEZONES];if(!options.some(([zone])=>zone===chartPreferences.timezone))options.push([chartPreferences.timezone,chartPreferences.timezone]);
@@ -2409,8 +2440,8 @@ function openGoToDate(){
 function openChartSettings(){
   closeChartMenu();
   const p=chartPreferences;
-  openModal('图表设置',`<form id="chart-settings-form" class="chart-settings"><label>价格刻度<select name="scale" aria-label="价格刻度类型"><option value="normal" ${p.scale==='normal'?'selected':''}>线性</option><option value="log" ${p.scale==='log'?'selected':''}>对数</option><option value="percentage" ${p.scale==='percentage'?'selected':''}>百分比</option></select></label><label>图表时区<select name="timezone" aria-label="图表时区">${timezoneOptions()}</select></label>${[['grid','显示网格线'],['crosshair','显示十字光标'],['lastPrice','显示最新价标记'],['lastPriceLine','显示最新价线'],['countdown','当前 K 线结束倒计时'],['reverse','反转价格轴'],['watermark','显示图表水印']].map(([key,label])=>`<label class="setting-switch"><span>${label}</span><input type="checkbox" name="${key}" ${p[key]?'checked':''}></label>`).join('')}<div class="settings-actions"><button type="button" class="quiet" id="reset-chart-settings">恢复默认</button><button class="primary">应用设置</button></div></form><p class="search-hint">设置保存在本机，适用于主图和对照图。倒计时附在最新价标记下；回放、离线缓存、暂停更新或当前 K 线已结束时隐藏。延迟行情仅在周期大于延迟时显示；日线和周线需有已知收盘时间。</p>`);
-  $('#chart-settings-form').onsubmit=event=>{event.preventDefault();const values=new FormData(event.target);applyChartPreferences({scale:values.get('scale'),timezone:values.get('timezone'),...Object.fromEntries(['grid','crosshair','lastPrice','lastPriceLine','countdown','reverse','watermark'].map(key=>[key,values.has(key)]))});closeModal();};
+  openModal('图表设置',`<form id="chart-settings-form" class="chart-settings"><label>价格刻度<select name="scale" aria-label="价格刻度类型"><option value="normal" ${p.scale==='normal'?'selected':''}>线性</option><option value="log" ${p.scale==='log'?'selected':''}>对数</option><option value="percentage" ${p.scale==='percentage'?'selected':''}>百分比</option></select></label><label>图表时区<select name="timezone" aria-label="图表时区">${timezoneOptions()}</select></label><label class="setting-switch"><span>前复权（消除拆股与分红断层）</span><input type="checkbox" name="adjust" ${p.adjust!=='none'?'checked':''}></label>${[['grid','显示网格线'],['crosshair','显示十字光标'],['lastPrice','显示最新价标记'],['lastPriceLine','显示最新价线'],['countdown','当前 K 线结束倒计时'],['reverse','反转价格轴'],['watermark','显示图表水印']].map(([key,label])=>`<label class="setting-switch"><span>${label}</span><input type="checkbox" name="${key}" ${p[key]?'checked':''}></label>`).join('')}<div class="settings-actions"><button type="button" class="quiet" id="reset-chart-settings">恢复默认</button><button class="primary">应用设置</button></div></form><p class="search-hint">设置保存在本机，适用于主图和对照图。倒计时附在最新价标记下；回放、离线缓存、暂停更新或当前 K 线已结束时隐藏。延迟行情仅在周期大于延迟时显示；日线和周线需有已知收盘时间。</p>`);
+  $('#chart-settings-form').onsubmit=event=>{event.preventDefault();const values=new FormData(event.target);applyChartPreferences({scale:values.get('scale'),timezone:values.get('timezone'),adjust:values.has('adjust')?'forward':'none',...Object.fromEntries(['grid','crosshair','lastPrice','lastPriceLine','countdown','reverse','watermark'].map(key=>[key,values.has(key)]))});closeModal();};
   $('#reset-chart-settings').onclick=()=>{applyChartPreferences(DEFAULT_CHART_PREFERENCES);openChartSettings();};
   $('#modal .search-hint').textContent='设置应用于主图和对照图。任意终端修改颜色、工具图标、自选、图表设置和布局后，都会同步到其他终端；同一项以最后保存的修改为准。';
   $('#modal .modal-body').insertAdjacentHTML('afterbegin',workspaceSyncControls());
@@ -2711,6 +2742,7 @@ function menuItems(kind,pointerY,pointerX){
     item('scale-log','log','对数刻度',()=>applyChartPreferences({scale:'log'}),{selected:chartPreferences.scale==='log'}),
     item('scale-percentage','percent','百分比刻度',()=>applyChartPreferences({scale:'percentage'}),{selected:chartPreferences.scale==='percentage'}),
     item('reverse','refresh',chartPreferences.reverse?'恢复价格方向':'反转价格轴',()=>applyChartPreferences({reverse:!chartPreferences.reverse})),
+    item('adjust-forward','refresh','前复权（消除拆股与分红断层）',()=>applyChartPreferences({adjust:currentAdjustMode()==='forward'?'none':'forward'}),{selected:currentAdjustMode()==='forward'}),
     sep(),
     item('countdown','replay','当前 K 线结束倒计时',()=>applyChartPreferences({countdown:!chartPreferences.countdown}),{selected:chartPreferences.countdown}),
     item('last-price','horizontal','最新价标记',()=>applyChartPreferences({lastPrice:!chartPreferences.lastPrice}),{selected:chartPreferences.lastPrice}),
@@ -3545,7 +3577,7 @@ function loadSyncedPreferences(preferences){
 }
 function applyWorkspaceSettings(next){
   if(!next.initialized)return;
-  const before=workspaceSettings(state),beforePrefs=storageSettings(settingsStorage),wasHidden=drawingsHidden,wasMagnet=magnet,previousTab=activeTab,previousFilter=marketFilter,priorApplying=sharedApplying;
+  const before=workspaceSettings(state),beforePrefs=storageSettings(settingsStorage),prevAdjust=currentAdjustMode(),wasHidden=drawingsHidden,wasMagnet=magnet,previousTab=activeTab,previousFilter=marketFilter,priorApplying=sharedApplying;
   sharedApplying=true;
   try{
     Object.assign(state,structuredClone(next.fields));loadSyncedPreferences(next.preferences);
@@ -3553,7 +3585,12 @@ function applyWorkspaceSettings(next){
     if(before.theme!==state.theme)applyTheme();
     if(preferenceChanged('shanhai-chart-preferences')){
       for(const target of [chart,secondaryChart])if(target){styleChart(target);resetPriceScale(target);}
+      syncAdjustButton();
       renderChartTime();
+      if(prevAdjust!==currentAdjustMode()&&!replay){
+        void loadSymbol();
+        if(state.dual&&state.secondarySymbol)void loadSecondary();
+      }
     }
     if(before.dual!==state.dual){const dual=state.dual;if(replay)exitReplay(false);state.dual=before.dual;toggleLayout();state.dual=dual;}
     else if(state.dual&&(before.secondaryInterval!==state.secondaryInterval||before.secondarySymbol!==state.secondarySymbol)){
@@ -4007,6 +4044,14 @@ function attachEvents(){
   $('#chart-settings-button').onclick=openChartSettings;$('#fullscreen-button').onclick=toggleFullscreen;
   $('#workspace-sync-button').onclick=openWorkspaceSync;
   $$('[data-price-scale]').forEach(button=>button.onclick=()=>applyChartPreferences({scale:button.dataset.priceScale}));
+  if($('#adjust-toggle')){
+    syncAdjustButton();
+    $('#adjust-toggle').onclick=()=>{
+      const next=currentAdjustMode()==='forward'?'none':'forward';
+      applyChartPreferences({adjust:next});
+      toast(next==='forward'?'已开启前复权（自动消除拆股与分红断层）。':'已切换为不复权（原始价格）。');
+    };
+  }
   $('#chart-type-button').onclick=event=>{const rect=event.currentTarget.getBoundingClientRect();openChartMenu(rect.left,rect.bottom+4,'type');};
   if(!$('#price-plus')){
     const plus=document.createElement('div');plus.id='price-plus';plus.className='price-plus hidden';

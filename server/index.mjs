@@ -5,7 +5,8 @@ import { resolve, extname, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { fetchCandles, fetchHistoryPage, MAX_CANDLE_LIMIT, SUPPORTED_INTERVALS, SYMBOL_CATALOG } from './market-data.mjs';
-import { initSplitAdjust, migrateSplitHistory } from './split-adjust.mjs';
+import { initSplitAdjust } from './split-adjust.mjs';
+import { initCorporateActions, adjustCandlesView, runCorporateActionsMigration, detectStaleCacheSeam } from './corporate-actions.mjs';
 import { isBinPerpSymbol, binPerpCacheCovers, binPerpChartHistory, binPerpCloseQuote } from './binance-perp.mjs';
 import { binPerpCoverage } from '../src/binance-perp-coverage.js';
 import { createHistoryStore } from './history-store.mjs';
@@ -64,12 +65,13 @@ const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 await mkdir(cacheDir, { recursive: true });
 await configureMarketPeer(dataDir);
 const historyStore = createHistoryStore(join(cacheDir, 'series'));
-// 启动即把存量K线缓存按正股拆股回溯（币安股票永续/其 TradingView 镜像不回溯拆股）。
+// 启动期初始化通用公司行为引擎并执行幂等 v3 缓存自愈迁移（清理旧版二次复权、未复权 LongPort、Yahoo 拆股断层及下划线目录）。
 await initSplitAdjust(cacheDir);
+await initCorporateActions(cacheDir);
 try {
-  const migrated = await migrateSplitHistory(join(cacheDir, 'series'));
-  if (migrated.length) console.log(`[split-adjust] 已回溯 ${migrated.length} 个序列的拆股历史：\n  ${migrated.join('\n  ')}`);
-} catch (error) { console.warn('[split-adjust] 存量迁移失败：', error.message); }
+  const migration = await runCorporateActionsMigration(join(cacheDir, 'series'));
+  if (migration.purged?.length) console.log(`[corporate-actions] v3 缓存自愈已清理 ${migration.purged.length} 个旧序列：\n  ${migration.purged.join('\n  ')}`);
+} catch (error) { console.warn('[corporate-actions] v3 缓存迁移失败：', error.message); }
 const freeGoldStatusPath=join(cacheDir,'free-gold-status.json');
 let freeGoldHistory=await readJson(freeGoldStatusPath,{running:false,results:[]});
 if(freeGoldHistory.running)freeGoldHistory={...freeGoldHistory,running:false,interrupted:true};
@@ -393,21 +395,32 @@ async function candles(params) {
   const limit = Number(params.get('limit') || 800);
   const beforeText = params.get('before');
   const before = beforeText == null || beforeText === '' ? undefined : Number(beforeText);
+  const adjust = params.get('adjust') === 'none' ? 'none' : 'forward';
   markets.assertSymbol(symbol);
   if (!/^[A-Za-z0-9.@^=:_/-]{1,50}$/.test(symbol) || symbol.includes('..') || symbol==='.' || symbol.startsWith('/') || symbol.endsWith('/') || !['1m','5m','15m','30m','1h','4h','1d','1w'].includes(interval) || !Number.isInteger(limit) || limit < 2 || limit > MAX_CANDLE_LIMIT || (before !== undefined && (!Number.isSafeInteger(before) || before <= 0))) {
     throw Object.assign(new Error('标的、周期或数据条数无效。'), { status: 400 });
   }
-  if(symbol.startsWith('TQ:'))return accounts.candles({symbol,interval,limit});
+  if(symbol.startsWith('TQ:')){
+    const tq = await accounts.candles({symbol,interval,limit});
+    const view = await adjustCandlesView({symbol,interval,candles:tq.candles,meta:tq.meta,adjust,allowNetwork:false});
+    return {...tq,candles:view.candles,meta:view.meta};
+  }
   const refresh = params.get('refresh') === '1';
-  const key = `${symbol}|${interval}|${limit}|${before ?? ''}|${refresh ? 1 : 0}`;
+  const key = `${symbol}|${interval}|${limit}|${before ?? ''}|${refresh ? 1 : 0}|${adjust}`;
   if (active.has(key)) return active.get(key);
   const request = (async () => {
+    // LONGPORT:* 的不复权模式直连上游 NoAdjust=0，避免读写前复权缓存命名空间造成污染。
+    if (symbol.startsWith('LONGPORT:') && adjust === 'none') {
+      const args = {symbol,interval,limit,...(before != null ? {before} : {}),adjust:'none'};
+      const payload = await chartHistory(args, []);
+      return { ...payload, meta: { ...payload.meta, cache: 'network', cachedAt: Date.now() } };
+    }
     const saved = await historyStore.read({ symbol, interval, before, limit });
     const tailFresh = before == null && saved.updatedAt && Date.now() - saved.updatedAt < 60_000;
     const covers = isBinPerpSymbol(symbol) ? binPerpCacheCovers(saved,interval,before) : saved.complete;
     if (!refresh && covers && (before != null || tailFresh)) return storedCandles(symbol, interval, saved, 'fresh');
     try {
-      const args = {symbol,interval,limit,...(before != null ? {before} : {})};
+      const args = {symbol,interval,limit,...(before != null ? {before} : {}),...(symbol.startsWith('LONGPORT:') ? {adjust:'forward'} : {})};
       const payload = await chartHistory(args,saved.candles);
       const markExhausted = Boolean(payload.meta?.exhausted) && (before != null || payload.candles.length < limit);
       await historyStore.merge({ symbol, interval, bars: payload.candles, exhausted: markExhausted,
@@ -417,11 +430,11 @@ async function candles(params) {
         const restored = await historyStore.read(args);
         return storedCandles(symbol,interval,restored,'stale','在线历史末根早于本机已保存的末根。');
       }
-      // Yahoo 的滚动期限会前移；刷新时仍保留本机已保存的更早成交记录。
+      // Yahoo 的滚动期限会前移；刷新时仍保留本机已保存的更早成交记录（仅在无拆股断层时拼接）。
       const first = payload.candles[0]?.timestamp;
       if (payload.meta?.provider === 'yahoo' && payload.candles.length < limit && saved.oldest != null && saved.oldest < first) {
         const archived = await historyStore.read({symbol, interval, before: first, limit: limit - payload.candles.length});
-        if (archived.candles.length) {
+        if (archived.candles.length && !detectStaleCacheSeam([archived.candles.at(-1), payload.candles[0]])) {
           payload.candles = [...archived.candles, ...payload.candles];
           payload.meta = {...payload.meta, returnedCount: payload.candles.length, exhausted: archived.exhausted,
             warnings: [...payload.meta.warnings, `更早的 ${archived.candles.length} 根 K 线来自本机已保存的历史。`]};
@@ -432,10 +445,10 @@ async function candles(params) {
       if (saved.candles.length) return storedCandles(symbol, interval, saved, 'stale', error.message);
       throw error;
     }
-  })().then(value=>{
+  })().then(async value=>{
     if(isBinPerpSymbol(symbol)){
       const coverage=binPerpCoverage(value.candles,interval,before);
-      value={...value,meta:{...value.meta,...coverage,warnings:[...value.meta.warnings,
+      value={...value,meta:{...value.meta,...coverage,warnings:[...(value.meta?.warnings||[]),
         ...(coverage.historyGap ? [`返回记录中有 ${coverage.gapCount} 处时间缺口，共 ${coverage.missingBars} 个周期没有 K 线。`] : []),
         ...(coverage.tailCurrent===false ? ['行情源最近一根 K 线早于请求的末个周期。'] : [])]}};
     }
@@ -443,10 +456,15 @@ async function candles(params) {
       const live=hub.quotes.get(symbol);
       if(live && Number.isFinite(live.quote.timestamp) && live.quote.timestamp<=Date.now() && (live.quote.timestamp >= value.quote.timestamp ||
         (value.quote.fallback && Date.now()-live.quote.timestamp<=60000))){
-        return {...value,quote:live.quote,meta:{...value.meta,quoteSource:{...live.meta,cache:'hub'}}};
+        value={...value,quote:live.quote,meta:{...value.meta,quoteSource:{...live.meta,cache:'hub'}}};
       }
     }
-    return value;
+    const view = await adjustCandlesView({ symbol, interval, candles: value.candles, meta: value.meta, adjust });
+    let quote = value.quote;
+    if (before != null && view.candles.length && quote && (quote.fallback || quote.changePeriod === 'bar')) {
+      quote = { ...quote, price: view.candles.at(-1).close };
+    }
+    return { ...value, candles: view.candles, quote, meta: view.meta };
   });
   active.set(key, request);
   try { return await request; } finally { active.delete(key); }
@@ -553,7 +571,9 @@ const server = http.createServer(async (req, res) => {
           bars=Array.isArray(loaded?.candles)?loaded.candles:[];
         }catch{
           const saved=await historyStore.read({symbol,interval,limit:lookback});
-          bars=Array.isArray(saved?.candles)?saved.candles:[];
+          const rawBars=Array.isArray(saved?.candles)?saved.candles:[];
+          const view=await adjustCandlesView({symbol,interval,candles:rawBars,meta:saved?.feed||{},adjust:'forward',allowNetwork:false});
+          bars=view.candles;
         }
       }
       const drawings=Array.isArray(value.drawings)

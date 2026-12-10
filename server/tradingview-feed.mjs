@@ -1,6 +1,5 @@
 import * as tv from '@mathieuc/tradingview';
 import { z } from 'zod';
-import { adjustSplitHistory } from './split-adjust.mjs';
 
 export const TV_INTERVALS=Object.freeze({'1m':'1','5m':'5','15m':'15','30m':'30','1h':'60','4h':'240','1d':'D','1w':'W'});
 const sym=z.string().regex(/^(?:TV:)?[A-Z0-9_]+:[A-Z0-9.!^=_/-]{1,40}$/);
@@ -29,14 +28,12 @@ export class TradingViewFeed {
     if(!info){try{info=await this.api.getSymbolInfo({...opts,symbol});this.info.set(symbol,info);if(this.info.size>100)this.info.delete(this.info.keys().next().value);}catch{info={};}}
     const raw=tvBars(rows).filter(b=>!a.before||b.timestamp<a.before).slice(-a.limit);
     if(!raw.length)throw fail('该时间之前没有可用行情；可能已达到数据权限或历史边界。',404);
-    // TradingView 的币安股票永续同样是合约原始价，不回溯正股拆股；正股K线（如 NASDAQ:MU）已被
-    // TradingView 回溯，adjustSplitHistory 只处理 BINANCE: 合约源，不会二次调整。
-    const split=await adjustSplitHistory(a.symbol,raw,a.interval).catch(()=>({candles:raw,meta:null}));
-    const candles=split.candles;
+    // 保留 TradingView 原始 K 线入库；前复权与不复权统一在读视图层 corporate-actions.mjs 执行，根绝分页二次复权。
+    const candles=raw;
     const last=candles.at(-1),prev=candles.at(-2),actual=info.full_name||symbol;
     return {symbol:`TV:${symbol}`,interval:a.interval,candles,quote:{price:last.close,previousClose:prev?.close??null,change:prev?last.close-prev.close:null,changePercent:prev?(last.close/prev.close-1)*100:null,timestamp:last.timestamp,changePeriod:'bar'},
       meta:{provider:'tradingview',providerName:'TradingView',sourceSymbol:actual,requestedSymbol:symbol,instrumentType:info.type||'',description:info.description||'',currency:info.currency_code||info.currency||'',exchange:info.exchange||symbol.split(':')[0],timezone:info.timezone,session:info.session,priceScale:info.pricescale,feedType:'snapshot',delayMinutes:null,sourceTime:last.timestamp,receivedAt:Date.now(),cache:'network',
-      ...(split.meta?{splitAdjusted:split.meta.splitAdjusted,warnings:[...(actual!==symbol?[`数据源返回 ${actual}，请求为 ${symbol}。`]:[]),split.meta.warning,'交易所实时权限取决于账户订阅；未确认报价延迟，末根收盘状态不作推定。']}:{warnings:[...(actual!==symbol?[`数据源返回 ${actual}，请求为 ${symbol}。`]:[]),'交易所实时权限取决于账户订阅；未确认报价延迟，末根收盘状态不作推定。']})}};
+      warnings:[...(actual!==symbol?[`数据源返回 ${actual}，请求为 ${symbol}。`]:[]),'交易所实时权限取决于账户订阅；未确认报价延迟，末根收盘状态不作推定。']}};
   }
   async operation(kind,input={}){try{return await this.query(kind,input);}catch(e){if(e instanceof z.ZodError)throw fail('TradingView 查询参数无效。',400);throw e;}}
   async query(kind,input={}){

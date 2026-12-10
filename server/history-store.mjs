@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { isUsEquityFeed } from '../src/market-session.js';
+import { CORPORATE_ACTIONS_VERSION, detectStaleCacheSeam } from './corporate-actions.mjs';
 
 const empty = () => ({ exhausted: false, oldest: null, newest: null, count: 0, updatedAt: 0, chunks: [] });
 
@@ -97,7 +98,7 @@ export function createHistoryStore(root, { chunkSize = 5000, writeJson = atomicW
     meta.updatedAt = Date.now();
     return writeMeta(folder, meta);
   }
-  async function merge({ symbol, interval, bars, exhausted = false, quote = null, feed = null }) {
+  async function merge({ symbol, interval, bars, exhausted = false, quote = null, feed = null, corporateActionFingerprint = null }) {
     const incoming = dedupe(bars);
     const folder = await locate(symbol, interval, feed);
     await mkdir(folder, { recursive: true });
@@ -109,17 +110,62 @@ export function createHistoryStore(root, { chunkSize = 5000, writeJson = atomicW
       meta.updatedAt = Date.now();
       if (quote) meta.quote = newestQuote(quote, meta.quote);
       if (feed && !meta.feed) meta.feed = feed;
+      meta.adjustVersion = CORPORATE_ACTIONS_VERSION;
+      if (corporateActionFingerprint) meta.corporateActionFingerprint = corporateActionFingerprint;
       return writeMeta(folder, meta);
     }
     const from = incoming[0].timestamp;
     const to = incoming.at(-1).timestamp;
-    const touching = meta.chunks.filter(chunk => chunk.to >= from && chunk.from <= to
+    let touching = meta.chunks.filter(chunk => chunk.to >= from && chunk.from <= to
       || (chunk === meta.chunks[0] && to < chunk.from)
       || (chunk === meta.chunks.at(-1) && from > chunk.to));
-    const loaded = [];
+    let loaded = [];
     for (const chunk of touching) {
       loaded.push(...JSON.parse(await readFile(join(folder, chunk.file), 'utf8')));
     }
+
+    // 对上游已复权的源（Yahoo / LongPort），若公司行为指纹变更或新旧块出现拆股量级断层，
+    // 自动丢弃陈旧缓存块，防止拆前旧块与拆后新块混拼产生假跳空（如 SNDK 15m/4h、KORU 4h）。
+    const provider = String((feed || meta.feed)?.provider || '').toLowerCase();
+    let healedStaleCache = false;
+    if ((provider === 'yahoo' || provider === 'longport') && meta.chunks.length) {
+      const fingerprintChanged = Boolean(
+        corporateActionFingerprint &&
+        meta.corporateActionFingerprint &&
+        meta.corporateActionFingerprint !== corporateActionFingerprint,
+      );
+      let basisMismatch = fingerprintChanged;
+      if (!basisMismatch && loaded.length) {
+        const incomingByTs = new Map(incoming.map(b => [b.timestamp, b]));
+        const ratios = [];
+        for (const oldBar of loaded) {
+          const freshBar = incomingByTs.get(oldBar.timestamp);
+          if (freshBar && oldBar.close > 0 && freshBar.close > 0) {
+            ratios.push(freshBar.close / oldBar.close);
+          }
+        }
+        if (ratios.length) {
+          ratios.sort((a, b) => a - b);
+          const med = ratios[Math.floor(ratios.length / 2)];
+          if (med >= 1.38 || med <= 0.72) basisMismatch = true;
+        } else {
+          // 无重叠时间戳时检查首尾拼接边界是否出现经典拆股倍率断层
+          const sortedLoaded = dedupe(loaded);
+          const pair = from > sortedLoaded.at(-1).timestamp
+            ? [sortedLoaded.at(-1), incoming[0]]
+            : to < sortedLoaded[0].timestamp
+              ? [incoming.at(-1), sortedLoaded[0]]
+              : null;
+          if (pair && detectStaleCacheSeam(pair)) basisMismatch = true;
+        }
+      }
+      if (basisMismatch) {
+        healedStaleCache = true;
+        touching = [...meta.chunks];
+        loaded = [];
+      }
+    }
+
     const combined = dedupe([...loaded, ...incoming]);
     const replacements = [];
     for (let index = 0; index < combined.length; index += chunkSize) {
@@ -130,13 +176,16 @@ export function createHistoryStore(root, { chunkSize = 5000, writeJson = atomicW
     }
     const rest = meta.chunks.filter(chunk => !touching.includes(chunk));
     const chunks = [...rest, ...replacements].sort((a, b) => a.from - b.from);
-    const updatesTail = meta.newest == null || to >= meta.newest;
+    const updatesTail = healedStaleCache || meta.newest == null || to >= meta.newest;
     const next = {
-      symbol, interval, exhausted: Boolean(meta.exhausted || exhausted), updatedAt: Date.now(),
+      symbol, interval, exhausted: healedStaleCache ? Boolean(exhausted) : Boolean(meta.exhausted || exhausted), updatedAt: Date.now(),
       tailUpdatedAt: updatesTail ? Date.now() : (meta.tailUpdatedAt ?? meta.updatedAt),
+      adjustVersion: CORPORATE_ACTIONS_VERSION,
+      ...(corporateActionFingerprint ? { corporateActionFingerprint } : (meta.corporateActionFingerprint && !healedStaleCache ? { corporateActionFingerprint: meta.corporateActionFingerprint } : {})),
       count: chunks.reduce((sum, chunk) => sum + chunk.count, 0),
       oldest: chunks[0]?.from ?? null, newest: chunks.at(-1)?.to ?? null,
-      quote: newestQuote(quote, meta.quote), feed: updatesTail ? (feed || meta.feed || null) : (meta.feed || feed || null), chunks,
+      quote: healedStaleCache ? (quote || null) : newestQuote(quote, meta.quote),
+      feed: updatesTail ? (feed || meta.feed || null) : (meta.feed || feed || null), chunks,
     };
     await writeMeta(folder, next);
     // Publish the manifest before reclaiming its old chunks. Failed writes
