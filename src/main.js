@@ -3483,10 +3483,16 @@ function validateState(value){
   return {...structuredClone(defaults),...value,alerts,alertLogClearedAt,theme:value.theme==='light'?'light':'dark',chartType:['candle_solid','line','area','ohlc','candle_hollow'].includes(value.chartType)?value.chartType:'candle_solid',secondarySymbol:typeof value.secondarySymbol==='string'&&value.secondarySymbol.trim().length<=80?value.secondarySymbol.trim():'',secondaryInterval:['1m','5m','15m','30m','1h','4h','1d','1w'].includes(value.secondaryInterval)?value.secondaryInterval:'1h'};
 }
 function connectMarket(){if(!payload||!state.autoRefresh||state.imports[state.symbol]||!enabledSymbol(state.symbol)){liveFeed.close();return;}liveFeed.connect(state.symbol,state.interval,watchlistQuoteSymbols(),state.dual?state.secondaryInterval:null,state.dual?activeSecondarySymbol():null);}
+function quoteMatchesCandleBasis(quotePrice,refClose,maxRatio=1.8){
+  if(!Number.isFinite(quotePrice)||quotePrice<=0)return false;
+  if(!Number.isFinite(refClose)||refClose<=0)return true;
+  return Math.max(quotePrice/refClose,refClose/quotePrice)<=maxRatio;
+}
 function paintQuoteOnLastBar(quote){
   const span=INTERVAL_MS[state.interval];
   const last=allCandles.at(-1);
   if(!last||!span||last.closed===true||replay||!Number.isFinite(quote?.price)||quote.price<=0||!Number.isFinite(quote.timestamp))return;
+  if(!quoteMatchesCandleBasis(quote.price,last.close,1.8))return;
   if(quote.timestamp<last.timestamp||quote.timestamp>=Math.min(last.timestamp+span,Number.isFinite(last.closeTime)?last.closeTime+1:Infinity))return;
   const bar={...last,close:quote.price,high:Math.max(last.high,quote.price),low:Math.min(last.low,quote.price),sourceTime:quote.timestamp,receivedAt:Date.now()};
   allCandles[allCandles.length-1]=bar;chart.updateData(bar);
@@ -3497,6 +3503,7 @@ function paintQuoteOnSecondaryLastBar(quote){
   const list=secondaryChart.getDataList?.()||[];
   const last=list.at(-1);
   if(!last||!span||last.closed===true||!Number.isFinite(quote?.price)||quote.price<=0||!Number.isFinite(quote.timestamp))return;
+  if(!quoteMatchesCandleBasis(quote.price,last.close,1.8))return;
   if(quote.timestamp<last.timestamp||quote.timestamp>=Math.min(last.timestamp+span,Number.isFinite(last.closeTime)?last.closeTime+1:Infinity))return;
   const bar={...last,close:quote.price,high:Math.max(last.high,quote.price),low:Math.min(last.low,quote.price),sourceTime:quote.timestamp,receivedAt:Date.now()};
   secondaryChart.updateData(bar);
@@ -3504,13 +3511,19 @@ function paintQuoteOnSecondaryLastBar(quote){
 function applyLiveEvent(event){
   if(event.type==='alert'){applyAlertSnapshot([event.alert]);return;}
   if(event.type==='quote'){
+    const primaryMatch=event.symbol===state.symbol&&payload&&!replay;
+    const secondaryMatch=state.dual&&secondaryChart&&secondaryPayload&&!replay&&event.symbol===activeSecondarySymbol();
+    const primaryRef=primaryMatch?allCandles.at(-1)?.close:null;
+    const secondaryRef=secondaryMatch?(secondaryChart.getDataList?.()||secondaryPayload.candles||[]).at(-1)?.close:null;
+    const basisOk=(!primaryMatch||quoteMatchesCandleBasis(event.quote?.price,primaryRef,2.0))&&(!secondaryMatch||quoteMatchesCandleBasis(event.quote?.price,secondaryRef,2.0));
+    if(!basisOk)return;
     const old=quotes.get(event.symbol);if(believableQuote(event.quote)&&(!old?.timestamp||event.quote.timestamp>=old.timestamp))quotes.set(event.symbol,event.quote);
-    if(event.symbol===state.symbol&&payload&&!replay&&believableQuote(event.quote)&&(!payload.quote.timestamp||event.quote.timestamp>=payload.quote.timestamp)){
+    if(primaryMatch&&believableQuote(event.quote)&&(!payload.quote.timestamp||event.quote.timestamp>=payload.quote.timestamp)){
       payload.quote=event.quote;quoteSource=event.cached?{...event.meta,cache:'hub'}:event.meta;quoteFailure='';if(event.meta.feedType==='push'&&!event.cached)streamState='live';
       if(!isBinPerpSymbol(event.symbol)){liveMeta=event.meta;paintQuoteOnLastBar(event.quote);}
       renderHeader();
     }
-    if(state.dual&&secondaryChart&&secondaryPayload&&!replay&&event.symbol===activeSecondarySymbol()&&believableQuote(event.quote)&&(!secondaryPayload.quote?.timestamp||event.quote.timestamp>=secondaryPayload.quote.timestamp)){
+    if(secondaryMatch&&believableQuote(event.quote)&&(!secondaryPayload.quote?.timestamp||event.quote.timestamp>=secondaryPayload.quote.timestamp)){
       secondaryPayload.quote=event.quote;
       if(!isBinPerpSymbol(event.symbol))paintQuoteOnSecondaryLastBar(event.quote);
       renderSecondaryHeader();

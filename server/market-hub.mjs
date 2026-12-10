@@ -83,7 +83,7 @@ export class MarketHub {
   constructor({socketFactory=url=>new WebSocket(url),publicQuotes=fetchPublicQuotes,history=fetchCandles,accounts=null,onEvent=null,longportKeys=null,longportSession=null,venueQuote=fetchVenueQuote,venuePage=fetchVenuePage,spotSnapshot=null,perpSocket,perpTicker=fetchBinPerpTicker,perpPage=fetchBinPerpPage}={}){
     this.accounts=accounts;this.onEvent=onEvent;
     this.socketFactory=socketFactory;this.publicQuotes=publicQuotes;this.history=history;
-    this.clients=new Set();this.quotes=new Map();this.lastBars=new Map();this.sent=new Set();this.status='idle';this.attempt=0;this.closed=false;this.yahooAt=new Map();this.perpAt=new Map();this.sinaMiss=new Map();
+    this.clients=new Set();this.quotes=new Map();this.lastBars=new Map();this.symbolLastClose=new Map();this.sent=new Set();this.status='idle';this.attempt=0;this.closed=false;this.yahooAt=new Map();this.perpAt=new Map();this.sinaMiss=new Map();
     this.timer=setInterval(()=>this.tick(),1000);this.timer.unref();this.lastPoll=0;
     this.background=new Set();
     this.venueQuote=venueQuote;this.venuePage=venuePage;this.venueJobs=new Map();this.venueInFlight=0;
@@ -166,12 +166,20 @@ export class MarketHub {
     const key=event.type==='candle'?`${event.symbol}|${event.interval}`:event.symbol;
     const map=event.type==='candle'?this.lastBars:this.quotes;
     if(['candle','quote'].includes(event.type)){
+      // 跨口径报价防线：若推送报价与该标的已知最新 K 线收盘价偏离超过 2.5×（如国债净价 100.86 vs 收益率 5.32），
+      // 拦截于入库、SSE 广播和价格提醒之前，防止污染图表末根 K 线或误触发提醒。
+      if(event.type==='quote'){
+        const refClose=this.symbolLastClose.get(event.symbol);
+        const price=Number(event.quote?.price);
+        if(refClose>0&&Number.isFinite(price)&&price>0&&Math.max(price/refClose,refClose/price)>2.5)return;
+      }
       const previous=map.get(key);
       // 未收盘的 REST K 线只有开盘时间，用请求开始时间排序，避免晚到的快照盖过推送。
       if(previous && (event.meta.snapshotStartedAt??event.meta.sourceTime)<(previous.meta.snapshotStartedAt??previous.meta.sourceTime))return;
       if(event.type==='candle'&&previous&&(event.candle.timestamp<previous.candle.timestamp||(event.candle.timestamp===previous.candle.timestamp&&previous.candle.closed&&!event.candle.closed)))return;
       if(event.type==='candle' && event.meta.snapshotStartedAt && previous?.candle.timestamp===event.candle.timestamp &&
         event.candle.volume<previous.candle.volume)return;
+      if(event.type==='candle'&&Number.isFinite(event.candle?.close)&&event.candle.close>0)this.symbolLastClose.set(event.symbol,event.candle.close);
       map.set(key,event);
     }
     for(const client of this.clients){
